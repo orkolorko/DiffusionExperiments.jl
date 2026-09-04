@@ -1,0 +1,7 @@
+name = "DiffusionExperiments"
+uuid = "4944206b-8e8c-4bb7-ab48-f7fb6786bcb8"
+authors = ["Isaia Nisoli"]
+version = "0.0.1-DEV"
+
+[compat]
+julia = "1.12"

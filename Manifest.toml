@@ -1,0 +1,10 @@
+# This file is machine-generated - editing it directly is not advised
+
+julia_version = "1.12.7"
+manifest_format = "2.0"
+project_hash = "d62ea08cd7dffc7e7a7277a105166178b15c55df"
+
+[[deps.DiffusionExperiments]]
+path = "."
+uuid = "4944206b-8e8c-4bb7-ab48-f7fb6786bcb8"
+version = "0.0.1-DEV"
