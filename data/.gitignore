@@ -1,0 +1,16 @@
+# Data does not live in the code repository.
+#
+# Intermediates here are caches -- the code must be able to rebuild every one of
+# them, so a fresh clone with an empty data/ still runs. Working data belongs in
+# ~/ResearchData (temporary); anything that must be citable goes on the
+# Dataverse, which is what makes it permanent. Once published, the local copy is
+# scrappable.
+*.jls
+*.jld2
+*.h5
+*.hdf5
+*.arrow
+*.npy
+*.mat
+dataverse/
+!.gitignore

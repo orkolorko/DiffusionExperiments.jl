@@ -1,0 +1,17 @@
+# The order the scripts must run in, and what each produces.
+#
+#   script                     : output, output, ...
+#
+# This file exists because a reader cannot otherwise tell. Reconstructing the
+# order of an undocumented pipeline from script headers is slow and error-prone,
+# and it is the first thing a referee or a future you will need.
+#
+# Rules that keep it true:
+#   - every entry is runnable from a fresh clone, in this order, with data/ empty
+#   - a cached intermediate is an OPTIMISATION: guard each read with isfile and
+#     provide the branch that rebuilds it. Never a bare deserialize()
+#   - nothing here may depend on a file that only exists on one machine
+#
+# scripts/build_matrix.jl      : data/matrix.jls
+# scripts/certify.jl           : data/certificate.jls
+# scripts/prepare_dataverse.jl : data/dataverse/*.tsv
