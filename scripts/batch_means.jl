@@ -20,7 +20,8 @@
 # Z = (est - sigma2_cert) / (sigma2_cert sqrt(2/S)), with sigma2_cert the midpoint at the
 # largest N of the matching *_theorem_* TSV.
 #
-# Writes batch_means_<SYSTEM>_<ARITH>.<host>.tsv in ~/ResearchData/Diffusion_Data.
+# Writes batch_means_<SYSTEM>_<ARITH>_1e<LOGSM>_seed<SEED>.<host>.tsv in ~/ResearchData/Diffusion_Data
+# (the first runs, of 2026-10-05, are named batch_means_<SYSTEM>_<ARITH>.<host>.tsv).
 
 using Random, Printf
 
@@ -158,7 +159,7 @@ t = @elapsed Threads.@threads :dynamic for c = 1:CHUNKS
 end
 
 mkpath(DATA)
-out = joinpath(DATA, "batch_means_$(SYSTEM)_$(ARITH).$HOST.tsv")
+out = joinpath(DATA, "batch_means_$(SYSTEM)_$(ARITH)_1e$(LOGSM)_seed$(SEED).$HOST.tsv")
 cols = ["system", "arith", "seed", "chunks", "L", "burnin", "M", "S", "mu_N", "ell_h_N",
         "sigma2_cert", "est_muN", "est_grand", "sd_pred", "Z_muN", "Z_grand", "seconds"]
 open(out, "w") do io
