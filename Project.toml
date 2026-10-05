@@ -1,7 +1,29 @@
 name = "DiffusionExperiments"
 uuid = "4944206b-8e8c-4bb7-ab48-f7fb6786bcb8"
-authors = ["Isaia Nisoli"]
 version = "0.0.1-DEV"
+authors = ["Isaia Nisoli"]
+
+[deps]
+ArbNumerics = "7e558dbc-694d-5a72-987c-6f4ebed21442"
+BallArithmetic = "77e4f72b-b5a4-4fb0-ac2a-dcc32095a072"
+FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
+GenericFFT = "a8297547-1b15-4a5a-a998-a2ac5f1cef28"
+GenericSchur = "c145ed77-6b09-5dd9-b285-bf645a82121e"
+IntervalArithmetic = "d1acc4aa-44c8-5952-acd4-ba5d80a2a253"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+RigorousInvariantMeasures = "6103b61f-200f-420b-b397-2cbeef157920"
+Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
 
 [compat]
+ArbNumerics = "1.6.3"
+BallArithmetic = "0.3.0"
+FFTW = "1.10.0"
+GenericFFT = "0.1.7"
+GenericSchur = "0.5.8"
+IntervalArithmetic = "1.0.12"
+LinearAlgebra = "1.12.0"
+Printf = "1.11.0"
+RigorousInvariantMeasures = "0.3.0"
+Symbolics = "6.58.0"
 julia = "1.12"

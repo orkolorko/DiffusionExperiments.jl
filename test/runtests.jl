@@ -6,3 +6,4 @@ using Test
 end
 
 include("test_reproducibility.jl")
+include("test_theorem.jl")
