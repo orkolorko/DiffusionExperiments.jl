@@ -61,7 +61,7 @@ theorem_tsv = NOISY ? "noise_theorem_xi$(XI).$SRCHOST.tsv" :
 h, r = readtsv(joinpath(DATA, theorem_tsv))
 Ns = parse.(Int, column(h, r, "N"))
 const SIGMA2_CERT = Float64(parse(BigFloat, column(h, r, "sigma2_mid")[argmax(Ns)]))
-const SIGMA2_RAD = parse(Float64, column(h, r, "sigma2_rad")[argmax(Ns)])
+const SIGMA2_RAD = parse(BigFloat, column(h, r, "sigma2_rad")[argmax(Ns)])   # may underflow Float64
 
 # mu_N from the coefficients of h_N
 "Chebyshev coefficients of f on [-1,1] from its values at the n+1 extrema."
@@ -100,8 +100,8 @@ else
     const ELL_H = ell_product(hk, [1.0])
     const MU_N = ell_product(hk, φk)
 end
-say(@sprintf("%s on %s: ell(h_N) = %.17g, mu_N = %.17g, sigma2_cert = %.17g (radius %.2g)",
-             SYSTEM, HOST, ELL_H, MU_N, SIGMA2_CERT, SIGMA2_RAD))
+say(@sprintf("%s on %s: ell(h_N) = %.17g, mu_N = %.17g, sigma2_cert = %.17g (radius %s)",
+             SYSTEM, HOST, ELL_H, MU_N, SIGMA2_CERT, @sprintf("%.2e", SIGMA2_RAD)))
 
 # --- the orbits ----------------------------------------------------------------------------
 
