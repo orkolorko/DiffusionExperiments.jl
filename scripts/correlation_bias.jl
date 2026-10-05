@@ -22,6 +22,7 @@ const DE = DiffusionExperiments
 using RigorousInvariantMeasures
 using IntervalArithmetic: mid
 using LinearAlgebra, Printf
+using GenericFFT, GenericSchur, FFTW, Symbolics   # as in lanford_theorem.jl; assemble needs them for Chebyshev
 
 say(args...) = (println(args...); flush(stdout))
 
