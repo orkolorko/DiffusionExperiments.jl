@@ -77,14 +77,14 @@ else
     # phi in t = 2x - 1: x^2 = 3/8 + T_1/2 + T_2/8; cos 2 pi x = -cos pi t by its Chebyshev
     # interpolant at degree N (direct DCT-I)
     function chebcoeffs(g, m)
-        v = [g(cospi(T(j) / m)) for j = 0:m]
+        v = [g(Base.cospi(T(j) / m)) for j = 0:m]
         wt(j) = j == 0 || j == m ? T(1) / 2 : T(1)
-        c = [2 / T(m) * sum(wt(j) * v[j+1] * cospi(T(j * k) / m) for j = 0:m) for k = 0:m]
+        c = [2 / T(m) * sum(wt(j) * v[j+1] * Base.cospi(T(j * k) / m) for j = 0:m) for k = 0:m]
         c[1] /= 2
         c[end] /= 2
         return c
     end
-    φc = obs == :x2 ? T[3 // 8, 1 // 2, 1 // 8] : chebcoeffs(x -> -cospi(x), N)
+    φc = obs == :x2 ? T[3 // 8, 1 // 2, 1 // 8] : chebcoeffs(x -> -Base.cospi(x), N)
     mulφ(v) = DE.cheb_product(φc, v)[1:N+1]
     ellφ(v) = sum(ellv[k] * v[k] for k = 1:N+1)       # applied to phi v, already multiplied
     theorem_tsv = "lanford_theorem_$(obs).$HOST.tsv"
