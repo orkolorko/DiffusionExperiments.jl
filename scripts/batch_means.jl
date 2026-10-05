@@ -8,7 +8,7 @@
 #         (T(x) + xi * N(0,1) mod 1, observable cos 2 pi x).
 # ARITH   Float64, or a number of bits for a BigFloat orbit (deterministic systems only).
 # LOGSM   log10 of the total number of iterates, split evenly over CHUNKS independent orbits
-#         (default: one per thread), each started at rand() from Xoshiro(SEED + chunk) and run
+#         (default: one per thread), each started at rand() from Xoshiro(SEED * 1_000_003 + chunk) and run
 #         for BURNIN iterates before recording.
 #
 # Each orbit is cut into segments of length M for every M in MLIST, in one pass. For each M the
@@ -33,6 +33,7 @@ const LOGSM = parse(Int, get(ENV, "LOGSM", "10"))
 const MLIST = parse.(Int, split(get(ENV, "MLIST", "100,1000,10000,100000"), ","))
 const SEED = parse(Int, get(ENV, "SEED", "20261005"))
 const CHUNKS = parse(Int, get(ENV, "CHUNKS", string(Threads.nthreads())))
+CHUNKS < 1_000_003 || error("CHUNKS too large for the seeding")
 const BURNIN = parse(Int, get(ENV, "BURNIN", "10000"))
 const HOST = gethostname()
 const SRCHOST = get(ENV, "SRCHOST", HOST)       # host suffix of the input TSVs
@@ -115,7 +116,7 @@ One orbit of length L after burn-in; for each M in MLIST, the number of segments
 of d_s and d_s^2, d_s = (segment mean) - mu_N.
 """
 function run_chunk(chunk, L, ::Type{T}) where {T}
-    rng = Xoshiro(SEED + chunk)
+    rng = Xoshiro(SEED * 1_000_003 + chunk)   # distinct seeds never share an orbit (CHUNKS < 1_000_003)
     x = T === Float64 ? rand(rng) : T(rand(rng))
     step = NOISY ? (x -> mod(lanford(x) + XI * randn(rng), 1.0)) : lanford
     for _ = 1:BURNIN
