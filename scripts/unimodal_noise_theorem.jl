@@ -47,34 +47,12 @@ const OUT = joinpath(homedir(), "ResearchData", "Diffusion_Data")
 const T = BigFloat
 const CI = Complex{Interval{T}}
 
-# ||rho_xi||_{L^2}^2 = sum_j exp(-a j^2), a = pi^2 xi^2: terms up to J, then the tail
-# sum_{j>J} exp(-a j^2) <= int_J^inf exp(-a t^2) dt <= exp(-a J^2)/(2 a J), twice for j < 0.
-function rho_L2(ξ)
-    a = interval(T, π)^2 * interval(T, rationalize(ξ))^2
-    J = ceil(Int, sqrt(200 / IntervalArithmetic.inf(a)))
-    s = 1 + 2 * sum(exp(-a * j^2) for j = 1:J)
-    s += 2 * exp(-a * J^2) / (2a * J)
-    return sqrt(s)
-end
-const MW = rho_L2(XI)
+const MW = DE.gaussian_L2(XI / 2; T = T)          # xi/2 is the standard deviation on the circle of length 1
 
-"The matrix of N_xi L_T at frequency N, enclosed, reindexed from [0:N; -N:-1] to -N:N."
-function unimodal_noise_matrix(N)
-    P = PlateauExperiment.deterministic_discretized(ALPHA_I, BETA_I, N; N = OVERSAMPLE * N)  # aliasing in
-    D = PlateauExperiment.NoiseInterval(interval(rationalize(XI)), N)      # xi as the interval 1/10
-    pos(j) = j >= 0 ? j + 1 : j + 2N + 2
-    Q = Matrix{CI}(undef, 2N + 1, 2N + 1)
-    for j = -N:N, k = -N:N
-        c = P.c[pos(j), pos(k)]
-        r = P.r[pos(j), pos(k)]
-        rr = interval(T, -r, r)                          # the disk of radius r lies in the box
-        re = interval(T, real(c)) + rr
-        im_ = interval(T, imag(c)) + rr
-        d = interval(T, IntervalArithmetic.inf(D[pos(j), pos(j)]), IntervalArithmetic.sup(D[pos(j), pos(j)]))
-        Q[j+N+1, k+N+1] = complex(d * re, d * im_)
-    end
-    return Q
-end
+"The matrix of N_xi L_T at frequency N, enclosed, indexed -N:N."
+unimodal_noise_matrix(N) =
+    DE.galerkin_noise_matrix(PlateauExperiment.deterministic_discretized(ALPHA_I, BETA_I, N; N = OVERSAMPLE * N),
+                             XI / 2, N; T = T)
 
 say(@sprintf("host %s, %d bits; T(x) = %g - (1 + %g)|x|^%g mod 2, xi = %g; M_w <= %.10g; %d samples per frequency",
              HOST, PREC, BETA, BETA, ALPHA, XI, Float64(up(MW)), OVERSAMPLE))

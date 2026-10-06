@@ -15,7 +15,7 @@
 
 using ArbNumerics: ArbNumerics, ArbReal, ArbComplex, setworkingprecision
 
-export lanford_noise_matrix
+export lanford_noise_matrix, gaussian_L2, galerkin_noise_matrix
 
 function _arb_to_interval(x::ArbReal, ::Type{T}) where {T}
     m = BigFloat(ArbNumerics.midpoint(x))
@@ -80,4 +80,48 @@ function _gaussian_V(ξ::Interval{T}, η::Interval{T}) where {T}
     s = 2 * sum(term(j) for j = 1:J)
     ratio = exp(2π_ * η - 2π_^2 * ξ^2 * (2J + 3))
     return s + 2 * term(J + 1) / (1 - ratio)
+end
+
+@doc raw"""
+    gaussian_L2(ξ; T = BigFloat) -> Interval
+
+``\|ρ_ξ\|_{L^2(\mathbb T)} = (\sum_j e^{-4π^2ξ^2j^2})^{1/2}`` for the periodised Gaussian of standard
+deviation ``ξ`` on the circle of length 1, with ``ξ`` the interval of the nearest rational: terms up
+to ``J``, then ``\sum_{j>J}e^{-aj^2} \le \int_J^\infty e^{-at^2}\,dt \le e^{-aJ^2}/(2aJ)`` on each side.
+It bounds ``M_w = \|N_ξ L_T\|_{L^2\to L^2}`` for any ``T``, since ``L_T`` contracts ``L^1``.
+"""
+function gaussian_L2(ξ::Real; T = BigFloat)
+    a = 4 * interval(T, π)^2 * interval(T, rationalize(ξ))^2
+    J = ceil(Int, sqrt(200 / inf(a)))
+    s = 1 + 2 * sum(exp(-a * j^2) for j = 1:J) + 2 * exp(-a * J^2) / (2a * J)
+    return sqrt(s)
+end
+
+@doc raw"""
+    galerkin_noise_matrix(P, ξ, N; T = Float64) -> Matrix{Complex{Interval{T}}}
+
+The enclosure of the matrix of ``N_ξ L_T`` at frequency ``N``, indexed ``j, k = -N:N``, from a
+`BallMatrix` `P` enclosing the Galerkin matrix of ``L_T`` at a frequency ``K \ge N`` in the layout
+``[0:K; -K:-1]`` (as `PlateauExperiment.deterministic_discretized` returns it, aliasing included).
+Row ``j`` is multiplied by ``\hatρ_j = e^{-2π^2ξ^2j^2}``, ``ξ`` the standard deviation on the
+circle of length 1, entered as the interval of the nearest rational. The entries of `P` for
+``|j|, |k| \le N`` are those of the Galerkin matrix at frequency ``N``, so one `P` serves every
+``N \le K`` and every ``ξ``.
+"""
+function galerkin_noise_matrix(P::BallMatrix, ξ::Real, N::Integer; T = Float64)
+    K = (size(P.c, 1) - 1) ÷ 2
+    N <= K || throw(ArgumentError("N = $N exceeds the frequency K = $K of P"))
+    pos(j) = j >= 0 ? j + 1 : j + 2K + 2
+    ξi = interval(T, rationalize(ξ))
+    π_ = interval(T, π)
+    Q = Matrix{CI{T}}(undef, 2N + 1, 2N + 1)
+    for j = -N:N
+        d = exp(-2 * π_^2 * ξi^2 * j^2)
+        for k = -N:N
+            c = P.c[pos(j), pos(k)]
+            rr = interval(T, -P.r[pos(j), pos(k)], P.r[pos(j), pos(k)])   # the disk lies in the box
+            Q[j+N+1, k+N+1] = complex(d * (interval(T, real(c)) + rr), d * (interval(T, imag(c)) + rr))
+        end
+    end
+    return Q
 end
