@@ -12,7 +12,7 @@
 # logistic map, i.e. on the circle of length 1; the observable is cos(2 pi x). The evaluator runs in
 # Float64 intervals, the precision of the matrix.
 #
-# Writes ~/ResearchData/Diffusion_Data/noise_sweep_a<ALPHA>_b<BETA>_os<OVERSAMPLE>.<host>.tsv, one row
+# Writes ~/ResearchData/Diffusion_Data/noise_sweep_a<ALPHA>_b<BETA>_K<K>_os<OVERSAMPLE>.<host>.tsv, one row
 # per (sigma, N), at the strip width eta that minimises the bound.
 
 using DiffusionExperiments
@@ -43,7 +43,7 @@ say(@sprintf("host %s; T_{%g,%g}, Galerkin matrix at K = %d from %d samples in %
              K, OVERSAMPLE * K, tm))
 
 mkpath(OUT)
-tsv = joinpath(OUT, "noise_sweep_a$(ALPHA)_b$(BETA)_os$(OVERSAMPLE).$HOST.tsv")
+tsv = joinpath(OUT, "noise_sweep_a$(ALPHA)_b$(BETA)_K$(K)_os$(OVERSAMPLE).$HOST.tsv")
 cols = ["sigma", "N", "K", "oversample", "eta", "b", "M_w", "R_N", "R_s", "eps_N", "d_N", "r_tilde",
         "E_P", "E_2", "E_mu", "bound", "sigma2_mid", "sigma2_rad", "mu_N", "t_bound"]
 open(io -> println(io, join(cols, '\t')), tsv, "w")
