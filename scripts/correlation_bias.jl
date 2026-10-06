@@ -22,6 +22,7 @@ const DE = DiffusionExperiments
 using RigorousInvariantMeasures
 using IntervalArithmetic: mid
 using LinearAlgebra, Printf
+include(joinpath(@__DIR__, "common.jl"))
 using GenericFFT, GenericSchur, FFTW, Symbolics   # as in lanford_theorem.jl; assemble needs them for Chebyshev
 
 say(args...) = (println(args...); flush(stdout))
@@ -37,13 +38,6 @@ setprecision(BigFloat, PREC)
 const T = BigFloat
 const NOISY = startswith(SYSTEM, "noise")
 
-function readtsv(path)
-    lines = readlines(path)
-    header = split(lines[1], '\t')
-    rows = [split(l, '\t') for l in lines[2:end] if !isempty(l)]
-    return header, rows
-end
-column(header, rows, name) = [r[findfirst(==(name), header)] for r in rows]
 
 # --- the operator, its fixed point, phi, and the functional ell(phi .) ----------------------
 
@@ -76,7 +70,7 @@ else
     h[1] = one(T) - sum(ellv[2:end] .* h[2:end])
     # phi in t = 2x - 1: x^2 = 3/8 + T_1/2 + T_2/8; cos 2 pi x = -cos pi t by its Chebyshev
     # interpolant at degree N (direct DCT-I)
-    function chebcoeffs(g, m)
+    function chebcoeffs_big(g, m)
         v = [g(Base.cospi(T(j) / m)) for j = 0:m]
         wt(j) = j == 0 || j == m ? T(1) / 2 : T(1)
         c = [2 / T(m) * sum(wt(j) * v[j+1] * Base.cospi(T(j * k) / m) for j = 0:m) for k = 0:m]
@@ -84,7 +78,7 @@ else
         c[end] /= 2
         return c
     end
-    φc = obs == :x2 ? T[3 // 8, 1 // 2, 1 // 8] : chebcoeffs(x -> -Base.cospi(x), N)
+    φc = obs == :x2 ? T[3 // 8, 1 // 2, 1 // 8] : chebcoeffs_big(x -> -Base.cospi(x), N)
     mulφ(v) = DE.cheb_product(φc, v)[1:N+1]
     ellφ(v) = sum(ellv[k] * v[k] for k = 1:N+1)       # applied to phi v, already multiplied
     theorem_tsv = "lanford_theorem_$(obs).$HOST.tsv"

@@ -23,6 +23,7 @@
 # Writes batch_means_<SYSTEM>_<ARITH>_1e<LOGSM>_seed<SEED>.<host>.tsv in ~/ResearchData/Diffusion_Data
 # (the first runs, of 2026-10-05, are named batch_means_<SYSTEM>_<ARITH>.<host>.tsv).
 
+include(joinpath(@__DIR__, "common.jl"))
 using Random, Printf
 
 say(args...) = (println(args...); flush(stdout))
@@ -49,13 +50,6 @@ all(m -> MLIST[end] % m == 0, MLIST) || error("every M must divide the largest")
 
 # --- reading the TSVs --------------------------------------------------------------------
 
-function readtsv(path)
-    lines = readlines(path)
-    header = split(lines[1], '\t')
-    rows = [split(l, '\t') for l in lines[2:end] if !isempty(l)]
-    return header, rows
-end
-column(header, rows, name) = [r[findfirst(==(name), header)] for r in rows]
 
 # certified sigma^2: midpoint at the largest N of the theorem TSV
 theorem_tsv = NOISY ? "noise_theorem_xi$(XI).$SRCHOST.tsv" :
@@ -66,26 +60,6 @@ const SIGMA2_CERT = Float64(parse(BigFloat, column(h, r, "sigma2_mid")[argmax(Ns
 const SIGMA2_RAD = parse(BigFloat, column(h, r, "sigma2_rad")[argmax(Ns)])   # may underflow Float64
 
 # mu_N from the coefficients of h_N
-"Chebyshev coefficients of f on [-1,1] from its values at the n+1 extrema."
-function chebcoeffs(f, n)
-    v = [f(cospi(j / n)) for j = 0:n]
-    w(j) = j == 0 || j == n ? 0.5 : 1.0     # DCT-I by direct sum; n is small
-    c = [2 / n * sum(w(j) * v[j+1] * cospi(j * k / n) for j = 0:n) for k = 0:n]
-    c[1] /= 2
-    c[end] /= 2
-    return c
-end
-"ell(T_k) = (1/2) int_{-1}^1 T_k = 1/(1 - k^2) for even k, 0 for odd k."
-ellT(k) = iseven(k) ? 1 / (1 - k^2) : 0.0
-"ell(a b) for Chebyshev series a, b (index k+1 holds the coefficient of T_k)."
-function ell_product(a, b)
-    s = 0.0
-    for (i, ai) in pairs(a), (j, bj) in pairs(b)
-        m, k = i - 1, j - 1
-        s += ai * bj * (ellT(m + k) + ellT(abs(m - k))) / 2
-    end
-    return s
-end
 
 if NOISY
     h, r = readtsv(joinpath(DATA, "noise_functions_xi$(XI).$SRCHOST.tsv"))
@@ -107,8 +81,6 @@ say(@sprintf("%s on %s: ell(h_N) = %.17g, mu_N = %.17g, sigma2_cert = %.17g (rad
 
 # --- the orbits ----------------------------------------------------------------------------
 
-lanford(x::Float64) = (y = x * (5.0 - x) * 0.5; y >= 1.0 ? y - 1.0 : y)
-lanford(x::BigFloat) = (y = x * (5 - x) / 2; y >= 1 ? y - 1 : y)
 φ(x) = OBS == :x2 ? Float64(x * x) : cospi(2 * Float64(x))
 
 """

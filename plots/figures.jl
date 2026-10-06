@@ -82,3 +82,34 @@ end
 Legend(fig[1, 3], axh; framevisible = false, labelsize = 10)
 save(joinpath(OUT, "density_poisson.pdf"), fig)
 println("wrote ", joinpath(OUT, "bound_vs_N.pdf"), " and density_poisson.pdf")
+
+# --- histograms of (S_n - n mu_N)/sqrt(n) against N(0, sigma^2_cert) ----------------------
+hsys = [("lanford_x2", "Lanford, φ = x²"), ("doubling", "perturbed doubling, φ = cos 2πx"),
+        ("unimodal_xi0.1", "unimodal, ξ = 0.1, φ = cos πx"), ("noise_xi0.1", "Lanford, ξ = 0.1, φ = cos 2πx")]
+hn = parse.(Int, split(get(ENV, "HIST_N", "10,1000,100000"), ","))
+fig = Figure(size = (640, 470))
+for (p, (name, lab)) in enumerate(hsys)
+    f = joinpath(DATA, "birkhoff_histograms_$name.$HOST.tsv")
+    isfile(f) || (@warn "missing $f"; continue)
+    raw, _ = readdlm(f, '\t', Float64; header = true)
+    mom, _ = readdlm(joinpath(DATA, "birkhoff_moments_$name.$HOST.tsv"), '\t', Float64; header = true)
+    σ2 = mom[1, 5]
+    ax = Axis(fig[(p - 1) ÷ 2 + 1, (p - 1) % 2 + 1]; title = lab, titlealign = :left, titlefont = :regular,
+              titlesize = 10, xgridvisible = false, ygridcolor = (:black, 0.08),
+              topspinevisible = false, rightspinevisible = false)
+    for (i, n) in enumerate(hn)
+        rows = raw[:, 1] .== n
+        any(rows) || continue
+        l, r, c = raw[rows, 2], raw[rows, 3], raw[rows, 4]
+        dens = c ./ (sum(c) .* (r .- l))
+        stairs!(ax, [l; r[end]], [dens; dens[end]]; step = :post, color = C[i], linewidth = 1.5,
+                label = "n = $n")
+    end
+    z = range(-4sqrt(σ2), 4sqrt(σ2); length = 400)
+    lines!(ax, z, exp.(-z .^ 2 ./ (2σ2)) ./ sqrt(2π * σ2); color = :black, linewidth = 1.2,
+           linestyle = :dash, label = "N(0, σ²)")
+    xlims!(ax, -4sqrt(σ2), 4sqrt(σ2))
+    p == 1 && axislegend(ax; position = :lt, framevisible = false, labelsize = 9)
+end
+save(joinpath(OUT, "birkhoff_histograms.pdf"), fig)
+println("wrote ", joinpath(OUT, "birkhoff_histograms.pdf"))

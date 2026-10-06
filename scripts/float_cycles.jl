@@ -10,6 +10,7 @@
 # search exceeds MAXSTEPS map evaluations is reported as not found.
 # Writes float_cycles_seed<SEED>.<host>.tsv in ~/ResearchData/Diffusion_Data.
 
+include(joinpath(@__DIR__, "common.jl"))
 using Random, Printf
 
 say(args...) = (println(args...); flush(stdout))
@@ -22,7 +23,6 @@ const MAXSTEPS = parse(Int, get(ENV, "MAXSTEPS", "8000000000"))
 const HOST = gethostname()
 const DATA = get(ENV, "DATADIR", joinpath(homedir(), "ResearchData", "Diffusion_Data"))
 
-lanford(x::Float64) = (y = x * (5.0 - x) * 0.5; y >= 1.0 ? y - 1.0 : y)
 
 "Brent's cycle detection from x0: (mu, lambda), or (-1, -1) beyond MAXSTEPS evaluations."
 function brent(x0)
