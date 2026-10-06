@@ -1,6 +1,7 @@
 # Non-rigorous scan of sigma^2 over the noise amplitude for the random logistic map of Sato, Doan,
 # Lamb, Rasmussen: x_{n+1} = a x_n (1 - x_n) + omega_n, omega_n uniform on [-eps, eps], a = 3.83,
-# observable cos(2 pi x). The batch means estimator centred by the grand mean (no certified mean
+# observable cos(2 pi x). With NOISE=gaussian, omega_n is Gaussian of standard deviation eps and the
+# state is reduced modulo 1, as in scripts/noise_sweep_theorem.jl. The batch means estimator centred by the grand mean (no certified mean
 # exists here), M sum_s (ybar_s - ybar)^2 / (S - 1), with predicted standard deviation
 # est * sqrt(2/(S - 1)).
 #
@@ -9,13 +10,15 @@
 #
 # CHUNKS independent orbits (default one per thread) from Xoshiro(SEED * 1_000_003 + chunk), started
 # at rand() and run for BURNIN iterates. An orbit that leaves [0,1] stops the run with an error.
-# Writes empirical_scan_logistic_a<A>.<host>.tsv in ~/ResearchData/Diffusion_Data, one row per (eps, M).
+# Writes empirical_scan_logistic_a<A>_<NOISE>.<host>.tsv in ~/ResearchData/Diffusion_Data, one row per (eps, M).
 
 using Random, Printf
 
 say(args...) = (println(args...); flush(stdout))
 
 const A = parse(Float64, get(ENV, "A", "3.83"))
+const NOISE = get(ENV, "NOISE", "uniform")      # uniform on [-eps, eps], or gaussian of std eps mod 1
+NOISE in ("uniform", "gaussian") || error("NOISE must be uniform or gaussian")
 const EPSLIST = parse.(Float64, split(get(ENV, "EPSLIST",
     join(round.(10 .^ range(-5, -2; length = 31); sigdigits = 3), ",")), ","))
 const LOGSM = parse(Int, get(ENV, "LOGSM", "10"))
@@ -31,7 +34,8 @@ const L = (10^LOGSM ÷ CHUNKS) ÷ MLIST[end] * MLIST[end]
 function run_chunk(chunk, ε)
     rng = Xoshiro(SEED * 1_000_003 + chunk)
     x = rand(rng)
-    step(x) = A * x * (1 - x) + ε * (2rand(rng) - 1)
+    step(x) = NOISE == "uniform" ? A * x * (1 - x) + ε * (2rand(rng) - 1) :
+                                   mod(A * x * (1 - x) + ε * randn(rng), 1.0)
     for _ = 1:BURNIN
         x = step(x)
     end
@@ -55,7 +59,7 @@ function run_chunk(chunk, ε)
 end
 
 mkpath(DATA)
-out = joinpath(DATA, "empirical_scan_logistic_a$(A).$HOST.tsv")
+out = joinpath(DATA, "empirical_scan_logistic_a$(A)_$(NOISE).$HOST.tsv")
 open(io -> println(io, "eps\tM\tS\tmean\test_grand\tsd_pred\torbits\titerates\tseed"), out, "w")
 say(@sprintf("a = %g, %d orbits of %d iterates, burn-in %d, seed %d", A, CHUNKS, L, BURNIN, SEED))
 for ε in EPSLIST

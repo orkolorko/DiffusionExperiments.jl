@@ -20,7 +20,7 @@
 using DiffusionExperiments
 const DE = DiffusionExperiments
 using RigorousInvariantMeasures
-using IntervalArithmetic: mid
+using IntervalArithmetic: mid, interval
 using LinearAlgebra, Printf
 include(joinpath(@__DIR__, "common.jl"))
 using GenericFFT, GenericSchur, FFTW, Symbolics   # as in lanford_theorem.jl; assemble needs them for Chebyshev
