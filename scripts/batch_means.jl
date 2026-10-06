@@ -4,8 +4,8 @@
 #   SYSTEM=lanford_x2 ARITH=Float64 LOGSM=10 MLIST=100,1000,10000,100000 SEED=20261005 \
 #       julia --project=. -t 64 scripts/batch_means.jl
 #
-# SYSTEM  lanford_x2, lanford_cos (T(x) = x(5 - x)/2 mod 1), noise_xi0.1, noise_xi0.02
-#         (T(x) + xi * N(0,1) mod 1, observable cos 2 pi x).
+# SYSTEM  lanford_x2, lanford_cos, noise_xi0.1, noise_xi0.02, doubling, unimodal_xi0.1, as defined
+#         in scripts/common.jl.
 # ARITH   Float64, or a number of bits for a BigFloat orbit (deterministic systems only).
 # LOGSM   log10 of the total number of iterates, split evenly over CHUNKS independent orbits
 #         (default: one per thread), each started at rand() from Xoshiro(SEED * 1_000_003 + chunk) and run
@@ -14,8 +14,7 @@
 # Each orbit is cut into segments of length M for every M in MLIST, in one pass. For each M the
 # estimator is reported centred in two ways:
 #   est_muN    (1/S) sum_s M (ybar_s - mu_N)^2, with mu_N the mean of phi against the computed
-#              invariant density h_N, read from the *_functions_* TSV that lanford_theorem.jl
-#              or noise_theorem.jl wrote in ~/ResearchData/Diffusion_Data;
+#              invariant density h_N, read from the *_functions_* TSV of the theorem scripts;
 #   est_grand  M sum_s (ybar_s - ybar)^2 / (S - 1), the classical batch means estimator.
 # Z = (est - sigma2_cert) / (sigma2_cert sqrt(2/S)), with sigma2_cert the midpoint at the
 # largest N of the matching *_theorem_* TSV.
@@ -40,48 +39,22 @@ const HOST = gethostname()
 const SRCHOST = get(ENV, "SRCHOST", HOST)       # host suffix of the input TSVs
 const DATA = get(ENV, "DATADIR", joinpath(homedir(), "ResearchData", "Diffusion_Data"))
 
-SYSTEM in ("lanford_x2", "lanford_cos", "noise_xi0.1", "noise_xi0.02") ||
-    error("unknown SYSTEM $SYSTEM")
-const NOISY = startswith(SYSTEM, "noise")
-const XI = NOISY ? parse(Float64, SYSTEM[9:end]) : 0.0
-const OBS = SYSTEM == "lanford_x2" ? :x2 : :cos
-NOISY && ARITH != "Float64" && error("noisy systems are run in Float64 only")
+const DETERMINISTIC = SYSTEM in ("lanford_x2", "lanford_cos")
+ARITH == "Float64" || DETERMINISTIC || error("only Lanford's map is run in BigFloat")
 all(m -> MLIST[end] % m == 0, MLIST) || error("every M must divide the largest")
 
-# --- reading the TSVs --------------------------------------------------------------------
-
-
-# certified sigma^2: midpoint at the largest N of the theorem TSV
-theorem_tsv = NOISY ? "noise_theorem_xi$(XI).$SRCHOST.tsv" :
-                      "lanford_theorem_$(OBS).$SRCHOST.tsv"
-h, r = readtsv(joinpath(DATA, theorem_tsv))
-Ns = parse.(Int, column(h, r, "N"))
-const SIGMA2_CERT = Float64(parse(BigFloat, column(h, r, "sigma2_mid")[argmax(Ns)]))
-const SIGMA2_RAD = parse(BigFloat, column(h, r, "sigma2_rad")[argmax(Ns)])   # may underflow Float64
-
-# mu_N from the coefficients of h_N
-
-if NOISY
-    h, r = readtsv(joinpath(DATA, "noise_functions_xi$(XI).$SRCHOST.tsv"))
-    js = parse.(Int, column(h, r, "j"))
-    reh = parse.(Float64, column(h, r, "re_h"))
-    c(j) = reh[findfirst(==(j), js)]
-    const ELL_H = c(0)                       # Fourier coefficients on T, e^{2 pi i j x}
-    const MU_N = (c(-1) + c(1)) / 2          # phi = cos 2 pi x
-else
-    h, r = readtsv(joinpath(DATA, "lanford_functions_$(OBS).$SRCHOST.tsv"))
-    hk = parse.(Float64, column(h, r, "h_k"))  # Chebyshev in t = 2x - 1
-    # phi in the variable t: x^2 = 3/8 + T_1/2 + T_2/8; cos 2 pi x = -cos pi t
-    φk = OBS == :x2 ? [3 / 8, 1 / 2, 1 / 8] : chebcoeffs(t -> -cospi(t), 64)
-    const ELL_H = ell_product(hk, [1.0])
-    const MU_N = ell_product(hk, φk)
-end
-say(@sprintf("%s on %s: ell(h_N) = %.17g, mu_N = %.17g, sigma2_cert = %.17g (radius %s)",
-             SYSTEM, HOST, ELL_H, MU_N, SIGMA2_CERT, @sprintf("%.2e", SIGMA2_RAD)))
+# the map, the observable, mu_N (from h_N) and the certified sigma^2: scripts/common.jl
+const SYS = system(SYSTEM; host = SRCHOST, data = DATA)
+const MU_N = SYS.μN
+const SIGMA2_CERT = SYS.σ2cert
+const SIGMA2_RAD = SYS.σ2rad
+const ELL_H = NaN                                # no longer recorded
+say(@sprintf("%s on %s: mu_N = %.17g, sigma2_cert = %.17g (radius %s)",
+             SYSTEM, HOST, MU_N, SIGMA2_CERT, @sprintf("%.2e", SIGMA2_RAD)))
 
 # --- the orbits ----------------------------------------------------------------------------
 
-φ(x) = OBS == :x2 ? Float64(x * x) : cospi(2 * Float64(x))
+φ(x) = SYS.φ(Float64(x))
 
 """
 One orbit of length L after burn-in; for each M in MLIST, the number of segments and the sums
@@ -89,8 +62,8 @@ of d_s and d_s^2, d_s = (segment mean) - mu_N.
 """
 function run_chunk(chunk, L, ::Type{T}) where {T}
     rng = Xoshiro(SEED * 1_000_003 + chunk)   # distinct seeds never share an orbit (CHUNKS < 1_000_003)
-    x = T === Float64 ? rand(rng) : T(rand(rng))
-    step = NOISY ? (x -> mod(lanford(x) + XI * randn(rng), 1.0)) : lanford
+    x = T === Float64 ? SYS.x0(rng) : T(SYS.x0(rng))
+    step = T === Float64 ? (x -> SYS.step(x, rng)) : lanford     # BigFloat: Lanford's map only
     for _ = 1:BURNIN
         x = step(x)
     end
