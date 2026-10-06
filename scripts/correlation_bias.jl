@@ -3,7 +3,7 @@
 #
 #   SYSTEM=lanford_x2 N=64 PREC=256 julia --project=. scripts/correlation_bias.jl
 #
-# SYSTEM as in batch_means.jl. The correlations C(k) = int phi (phi o T^k) h - mu^2 are computed
+# SYSTEM as in batch_means.jl (scripts/common.jl). The correlations C(k) = int phi (phi o T^k) h - mu^2 are computed
 # as C(k) = ell(phi Q^k((phi - mu) h)), with Q the midpoint of the discretised operator at
 # degree N and h its fixed point: the Chebyshev interpolation matrix of RigorousInvariantMeasures
 # for Lanford's map, the Fresnel matrix of src/FourierNoise.jl for the noisy map. These are
@@ -36,14 +36,29 @@ const HOST = gethostname()
 const DATA = get(ENV, "DATADIR", joinpath(homedir(), "ResearchData", "Diffusion_Data"))
 setprecision(BigFloat, PREC)
 const T = BigFloat
-const NOISY = startswith(SYSTEM, "noise")
+const FOURIER = startswith(SYSTEM, "noise") || SYSTEM in ("doubling", "unimodal_xi0.1")
+using PlateauExperiment
 
 
 # --- the operator, its fixed point, phi, and the functional ell(phi .) ----------------------
 
-if NOISY
-    const XI = parse(Float64, SYSTEM[9:end])
-    t = @elapsed QI = DE.lanford_noise_matrix(N, XI; T = T)
+if FOURIER
+    # the midpoint of the matrix of the theorem script, index j + N + 1; phi = +-cos 2 pi y, and C(k)
+    # is quadratic in phi, so the sign does not matter
+    if startswith(SYSTEM, "noise")
+        XI = parse(Float64, SYSTEM[9:end])
+        t = @elapsed QI = DE.lanford_noise_matrix(N, XI; T = T)
+        theorem_tsv = "noise_theorem_xi$(XI).$HOST.tsv"
+    elseif SYSTEM == "doubling"
+        t = @elapsed QI = DE.circle_map_matrix(y -> 2 * y + interval(1) / 10 * Base.sinpi(2 * y),
+                                               s -> 2 * s + sinh(2 * interval(T, π) * s) / 10, N; T = T)
+        theorem_tsv = "doubling_theorem_m7_os8.$HOST.tsv"
+    else                                   # T_{3.5,1} with xi = 1/10 on [-1,1], i.e. 1/20 on the circle
+        t = @elapsed QI = DE.galerkin_noise_matrix(
+            PlateauExperiment.deterministic_discretized(interval(7 // 2), interval(1), N; N = 1024N),
+            0.05, N; T = T)
+        theorem_tsv = "unimodal_noise_theorem_a3.5_b1.0_xi0.1_os8192.$HOST.tsv"
+    end
     Q = map(z -> complex(mid(real(z)), mid(imag(z))), QI)          # index j + N + 1
     idx(j) = j + N + 1
     n = 2N + 1
@@ -56,7 +71,6 @@ if NOISY
     vget(v, j) = abs(j) <= N ? v[idx(j)] : zero(eltype(v))
     mulφ(v) = [(vget(v, j - 1) + vget(v, j + 1)) / 2 for j = -N:N]
     ellφ(v) = real(vget(v, -1) + vget(v, 1)) / 2
-    theorem_tsv = "noise_theorem_xi$(XI).$HOST.tsv"
 else
     obs = SYSTEM == "lanford_x2" ? :x2 : :cos
     f = x -> 2 * x + 0.5 * x * (1 - x)
@@ -83,7 +97,7 @@ else
     ellφ(v) = sum(ellv[k] * v[k] for k = 1:N+1)       # applied to phi v, already multiplied
     theorem_tsv = "lanford_theorem_$(obs).$HOST.tsv"
 end
-ellphi(v) = NOISY ? ellφ(v) : ellφ(mulφ(v))
+ellphi(v) = FOURIER ? ellφ(v) : ellφ(mulφ(v))
 say(@sprintf("%s: N = %d, %d bits, operator in %.1f s", SYSTEM, N, PREC, t))
 
 h_, r_ = readtsv(joinpath(DATA, theorem_tsv))
