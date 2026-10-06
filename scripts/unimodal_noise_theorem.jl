@@ -13,9 +13,12 @@
 # including the aliasing error of its discrete coefficients. M_w <= ||rho_xi||_{L^2} =
 # (sum_j exp(-pi^2 xi^2 j^2))^{1/2}, since L_T is a contraction of L^1.
 #
-# Writes ~/ResearchData/Diffusion_Data/unimodal_noise_theorem_a<ALPHA>_b<BETA>_xi<XI>.<host>.tsv,
+# The logistic map x -> a x(1 - x) is T_{2, a/2 - 1} in y = 2x - 1, with noise of standard deviation
+# xi/2 in x: ALPHA=2 BETA=0.915 is a = 3.83.
+#
+# Writes ~/ResearchData/Diffusion_Data/unimodal_noise_theorem_a<ALPHA>_b<BETA>_xi<XI>_os<OVERSAMPLE>.<host>.tsv,
 # one row per N at the strip width eta that minimises the bound, and the coefficients of h_N and
-# u~ at the largest N to unimodal_noise_functions_a<ALPHA>_b<BETA>_xi<XI>.<host>.tsv.
+# u~ at the largest N to unimodal_noise_functions_a<ALPHA>_b<BETA>_xi<XI>_os<OVERSAMPLE>.<host>.tsv.
 
 using DiffusionExperiments
 const DE = DiffusionExperiments
@@ -32,6 +35,9 @@ const PREC = parse(Int, get(ENV, "PREC", "256"))
 setprecision(BigFloat, PREC)
 const ALPHA = parse(Float64, get(ENV, "ALPHA", "3.5"))
 const BETA = parse(Float64, get(ENV, "BETA", "1"))
+# the map is T_{alpha,beta} for the rationals nearest these decimals (183/200 for 0.915), as intervals
+const ALPHA_I = interval(rationalize(ALPHA))
+const BETA_I = interval(rationalize(BETA))
 const XI = parse(Float64, get(ENV, "XI", "0.1"))
 const NLIST = parse.(Int, split(get(ENV, "NLIST", "32,64,128"), ","))
 const OVERSAMPLE = parse(Int, get(ENV, "OVERSAMPLE", "1024"))   # samples per frequency, N_FFT = OVERSAMPLE * N
@@ -54,7 +60,7 @@ const MW = rho_L2(XI)
 
 "The matrix of N_xi L_T at frequency N, enclosed, reindexed from [0:N; -N:-1] to -N:N."
 function unimodal_noise_matrix(N)
-    P = PlateauExperiment.deterministic_discretized(ALPHA, BETA, N; N = OVERSAMPLE * N)  # aliasing in
+    P = PlateauExperiment.deterministic_discretized(ALPHA_I, BETA_I, N; N = OVERSAMPLE * N)  # aliasing in
     D = PlateauExperiment.NoiseInterval(interval(rationalize(XI)), N)      # xi as the interval 1/10
     pos(j) = j >= 0 ? j + 1 : j + 2N + 2
     Q = Matrix{CI}(undef, 2N + 1, 2N + 1)
@@ -74,7 +80,7 @@ say(@sprintf("host %s, %d bits; T(x) = %g - (1 + %g)|x|^%g mod 2, xi = %g; M_w <
              HOST, PREC, BETA, BETA, ALPHA, XI, Float64(up(MW)), OVERSAMPLE))
 
 mkpath(OUT)
-tag = "a$(ALPHA)_b$(BETA)_xi$(XI)"
+tag = "a$(ALPHA)_b$(BETA)_xi$(XI)_os$(OVERSAMPLE)"
 tsv = joinpath(OUT, "unimodal_noise_theorem_$tag.$HOST.tsv")
 cols = ["N", "prec", "alpha", "beta", "xi", "eta", "b", "M_w", "R_N", "K_N", "delta_N", "R_s", "eps_N",
         "d_N", "r_tilde", "E_P", "E_2", "E_mu", "bound", "sigma2_mid", "sigma2_rad", "t_matrix", "t_bound"]
