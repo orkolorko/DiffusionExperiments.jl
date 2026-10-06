@@ -13,14 +13,15 @@
 # Float64 intervals, the precision of the matrix.
 #
 # Writes ~/ResearchData/Diffusion_Data/noise_sweep_a<ALPHA>_b<BETA>_K<K>_os<OVERSAMPLE>.<host>.tsv, one row
-# per (sigma, N), at the strip width eta that minimises the bound.
+# per (sigma, N), at the strip width eta that minimises the bound. The Galerkin matrix is cached as
+# galerkin_T_a<ALPHA>_b<BETA>_K<K>_os<OVERSAMPLE>.<host>.jls in the same directory.
 
 using DiffusionExperiments
 const DE = DiffusionExperiments
 using PlateauExperiment
 using IntervalArithmetic
 using IntervalArithmetic: mid
-using LinearAlgebra, Printf
+using LinearAlgebra, Printf, Serialization
 
 say(args...) = (println(args...); flush(stdout))
 up(x) = Float64(IntervalArithmetic.sup(x))
@@ -36,11 +37,31 @@ const HOST = gethostname()
 const OUT = joinpath(homedir(), "ResearchData", "Diffusion_Data")
 maximum(NLIST) <= K || error("every N must be <= K")
 
-tm = @elapsed P = PlateauExperiment.deterministic_discretized(interval(rationalize(ALPHA)),
-                                                             interval(rationalize(BETA)), K;
-                                                             N = OVERSAMPLE * K)
-say(@sprintf("host %s; T_{%g,%g}, Galerkin matrix at K = %d from %d samples in %.1f s", HOST, ALPHA, BETA,
-             K, OVERSAMPLE * K, tm))
+# The Galerkin matrix depends only on the map, K and the sampling: it is cached in OUT and reused
+# when every parameter and the PlateauExperiment code it was built with match; otherwise rebuilt.
+const CACHE = joinpath(OUT, "galerkin_T_a$(ALPHA)_b$(BETA)_K$(K)_os$(OVERSAMPLE).$HOST.jls")
+const KEY = (alpha = ALPHA, beta = BETA, K = K, oversample = OVERSAMPLE,
+             plateau = basename(pkgdir(PlateauExperiment)))
+function galerkin_matrix()
+    if isfile(CACHE)
+        c = deserialize(CACHE)
+        if c isa NamedTuple && haskey(c, :key) && c.key == KEY
+            return c.P, "loaded from $CACHE"
+        end
+        say("cache $CACHE does not match $KEY; rebuilding")
+    end
+    t = @elapsed P = PlateauExperiment.deterministic_discretized(interval(rationalize(ALPHA)),
+                                                                interval(rationalize(BETA)), K;
+                                                                N = OVERSAMPLE * K)
+    mkpath(OUT)
+    tmp = CACHE * ".part"
+    serialize(tmp, (key = KEY, P = P))
+    mv(tmp, CACHE; force = true)
+    return P, @sprintf("assembled in %.1f s and saved to %s", t, CACHE)
+end
+P, how = galerkin_matrix()
+say(@sprintf("host %s; T_{%g,%g}, Galerkin matrix at K = %d from %d samples, %s", HOST, ALPHA, BETA,
+             K, OVERSAMPLE * K, how))
 
 mkpath(OUT)
 tsv = joinpath(OUT, "noise_sweep_a$(ALPHA)_b$(BETA)_K$(K)_os$(OVERSAMPLE).$HOST.tsv")
