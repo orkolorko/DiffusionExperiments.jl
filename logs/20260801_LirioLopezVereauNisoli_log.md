@@ -471,3 +471,75 @@ RIM commits pushed to origin/add-coarse-fine-resolvent:
   96779ca, 03306e1, c278149, 14684c1, 73067a2, d576909   (1024 tests green)
 
 Handoff written to HANDOFF.md; note extended with a new Section 7 (9 pp).
+
+## Fourier variants — merged 2026-10-13 from ~/Code/Diffusion-Experiments
+
+The sections below were a second log file of the same name, in the non-repository
+directory `~/Code/Diffusion-Experiments`, which made `wlog` report a conflict between
+two sources on nighthawk. Their place in the day is not recorded, so they are appended
+here rather than interleaved.
+## Fourier variants (deterministic and with additive Gaussian noise)
+
+Two new files, `Diffusion_Fourier.jl` and `Diffusion_Fourier_Noise.jl`, so the
+same computation runs in all three settings. Fourier specifics: the basis IS
+L2(dx)-orthonormal (Parseval, no Gram matrix), integral_covector = e_1 so the
+mean-zero restriction is the plain submatrix, and products of functions are
+CONVOLUTIONS of the coefficient vectors.
+
+Gaussian noise is exactly diagonal in Fourier. On [0,1] with e^{2 pi i k x} the
+wrapped Gaussian has rho_hat(k) = exp(-2 pi^2 sigma^2 k^2). (PlateauExperiment.jl
+uses exp(-sigma^2 pi^2 k^2 / 2) because it works on [-1,1] with frequencies
+pi*k — same object, different chart.) The noise gives a genuine degenerate
+Lasota-Yorke with NO use of the map's expansion:
+
+    ||L_sigma f||_{A_eta} <= B_sigma ||f||_{L^1},
+    B_sigma = sum_k exp(-2 pi^2 sigma^2 k^2 + 2 pi eta |k|).
+
+At sigma = 0.02, eta = 0.05, N = 256: |h_hat_N| = 3.5e-229, P_N = 6.4e-35,
+||r~|| = 3.6e-12, sigma^2(Pi_N f) = 0.268794. Operator side is excellent.
+
+### The observable, not the map, caps Fourier accuracy — and breaks the bound
+
+f(x) = x^2 read on the CIRCLE jumps by 1 at 0, so f_hat_k = 1/(2 pi^2 k^2) +
+i/(2 pi k) decays like 1/k and ||f||_{W^{3,1}(R/Z)} = INFINITY. The error
+formula contains C_N ||f||_{W^{k,1}} and P_N ||f||_{W^{k,1}}, which I had
+evaluated with ||f|| <= 1 — vacuous. The script printed +-2.2e-8 for a number
+off by 1.3e-2. Both Fourier files now compute ||f - Pi_N f||_{L2} explicitly and
+report sigma^2(Pi_N f), with the observable truncation stated as NOT covered.
+
+Convergence sweep (deficit measured against the Chebyshev value 0.3601095):
+
+|    K | sigma2(exact) | sigma2(fft) |  deficit | ratio |
+|------|---------------|-------------|----------|-------|
+|   32 |     0.3042656 |   0.3034614 | 5.584e-2 |     — |
+|   64 |     0.3261054 |   0.3257562 | 3.400e-2 | 0.609 |
+|  128 |     0.3378570 |   0.3375089 | 2.225e-2 | 0.654 |
+|  256 |     0.3469089 |   0.3467287 | 1.320e-2 | 0.593 |
+|  512 |     0.3523080 |   0.3522074 | 7.801e-3 | 0.591 |
+| 1024 |     0.3554136 |   0.3553517 | 4.696e-3 | 0.602 |
+
+- rate ~ K^{-0.74}, consistent with being driven by ||f - Pi_N f|| ~ K^{-1/2};
+- Richardson on the last three points, WITHOUT assuming the Chebyshev value,
+  extrapolates to 0.3596 vs Chebyshev 0.3601095 — agreement 5e-4 on a sequence
+  still 4.7e-3 from its limit. Independent confirmation that both bases have
+  the same limit and that 0.3601 is right;
+- exact vs FFT-sampled coefficients differ by 8e-4 at K=32 and 6e-5 at K=1024,
+  far below the truncation error, so the notebook's `fourier_coeffs` route is
+  fine — aliasing was never the issue;
+- reaching 1e-4 in Fourier would need K ~ 1.9e5 (3.7e5-square matrix).
+
+Consequence for One-Model.ipynb: at its N = 1024 it computes ~0.3554, 1.3%
+below the published [0.36, 0.36]. Not a bug in the notebook — a real limitation
+of Fourier for a non-periodic observable — but the printed bound does not cover
+that gap.
+
+### Summary of the four scripts
+
+| file                             | basis / norm             | sigma^2  | bound    | status          |
+|----------------------------------|--------------------------|----------|----------|-----------------|
+| Diffusion_Chebyshev.jl           | Chebyshev W^{3,1}, n=512 | 0.360110 | 1.49e-7  | certified       |
+| Diffusion_Chebyshev_Bernstein.jl | Chebyshev E_2.5, n=128   | 0.360110 | 6.77e-11 | certified       |
+| Diffusion_Fourier.jl             | Fourier W^{3,1}, N=256   | 0.346909 | —        | sigma^2(Pi_N f) |
+| Diffusion_Fourier_Noise.jl       | Fourier A_0.05, N=256    | 0.268794 | —        | sigma^2(Pi_N f) |
+
+RIM fixes committed as 03306e1 on add-coarse-fine-resolvent (1030/1030 tests).
