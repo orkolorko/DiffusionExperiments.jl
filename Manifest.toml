@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "2f1d7af878ee6da003e3a442bade3c055e3a2e58"
+project_hash = "2cc330091222efeb8f941a08e0de88ace3ef0259"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -250,8 +250,8 @@ version = "0.5.2"
 
 [[deps.CertifiedRecords]]
 deps = ["HTTP", "JSON", "MD5", "Printf", "SHA"]
-git-tree-sha1 = "26aa38da26fc3fc9e817b06926e6b04d04a854f5"
-repo-rev = "42ba8abd17ce3246da95b70a6ef6c3df4208020e"
+git-tree-sha1 = "7a9887de554aff9c60aa505263dc2b214d30ac09"
+repo-rev = "ed903549ee5f1a0e369578ce7bb69b3141d3af8d"
 repo-url = "https://github.com/orkolorko/CertifiedRecords.jl.git"
 uuid = "a1382eeb-e40a-4ccf-aad2-2f06b8114ecb"
 version = "0.0.1-DEV"
@@ -507,7 +507,7 @@ uuid = "b552c78f-8df3-52c6-915a-8e097449b14b"
 version = "1.17.0"
 
 [[deps.DiffusionExperiments]]
-deps = ["ArbNumerics", "BallArithmetic", "CertifiedRecords", "FFTW", "GenericFFT", "GenericSchur", "IntervalArithmetic", "LinearAlgebra", "PlateauExperiment", "Printf", "RigorousInvariantMeasures", "Symbolics"]
+deps = ["ArbNumerics", "BallArithmetic", "CertifiedRecords", "FFTW", "GenericFFT", "GenericSchur", "IntervalArithmetic", "LinearAlgebra", "PlateauExperiment", "Printf", "Random", "RigorousInvariantMeasures", "Serialization", "Symbolics"]
 path = "."
 uuid = "4944206b-8e8c-4bb7-ab48-f7fb6786bcb8"
 version = "0.0.1-DEV"

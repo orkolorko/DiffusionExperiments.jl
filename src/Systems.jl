@@ -1,0 +1,82 @@
+# The maps of Sections 5.2, 5.4 and 5.5 of the paper, as the stages of examples 2, 4 and 5
+# call them: the perturbed doubling map with the constants of its Sobolev scheme, and the
+# unimodal maps T_{alpha,beta} of PlateauExperiment with Gaussian noise. Lanford's map,
+# with and without noise, is in ChebyshevPoisson.jl and FourierNoise.jl.
+
+export doubling_map, doubling_strip, doubling_constants, unimodal_noise_matrix,
+       deterministic_matrix
+
+"""
+    doubling_map(y)
+
+``T(y) = 2y + \\tfrac1{10}\\sin 2πy``, the lift of the perturbed doubling map of Section
+5.2, for `y` an interval (or a number, for the piecewise monotone form of `mod1_dynamic`).
+"""
+doubling_map(y) = 2 * y + interval(1) / 10 * Base.sinpi(2 * y)
+
+@doc raw"""
+    doubling_strip(s::Interval) -> Interval
+
+``ψ(s) = 2s + \tfrac1{10}\sinh 2πs``, an upper bound on ``|\operatorname{Im}T|`` on the strip
+``|\operatorname{Im}y| \le s``, since ``\operatorname{Im}T(y + it) = 2t + \tfrac1{10}\cos(2πy)\sinh(2πt)``
+(Section 5.2). It is the `ψ` of [`circle_map_matrix`](@ref).
+"""
+doubling_strip(s::Interval{T}) where {T} = 2 * s + sinh(2 * interval(T, π) * s) / 10
+
+@doc raw"""
+    doubling_constants(m; T = BigFloat) -> (A, B, Mw)
+
+The constants of the perturbed doubling map in ``W^{m,1}``, Section 5.2: `A`, `B` of
+``V(Lf) \le AV(f) + B\|f\|_{L^1}`` from `dfly(W{m,1}, L1, D)` of RigorousInvariantMeasures,
+for `D` the map as a piecewise monotone map of ``[0,1]``; and the interval
+``M_w = (2/(2 - π/5))^{1/2} \ge \|L\|_{L^2\to L^2}``, from
+``M_w^2 \le \sup_y\sum_jτ_j'(y) \le 2/(2 - 0.2π)`` by Cauchy–Schwarz over the two inverse
+branches ``τ_j``.
+"""
+function doubling_constants(m::Integer; T = BigFloat)
+    D = mod1_dynamic(doubling_map)
+    A, B = dfly(W{m,1}, L1, D)
+    Mw = sqrt(interval(T, 2) / (2 - interval(T, π) / 5))
+    return A, B, Mw
+end
+
+@doc raw"""
+    deterministic_matrix(α, β, K; oversample, cache = nothing) -> BallMatrix
+
+The enclosure of the Galerkin matrix of ``L_T`` for ``T_{α,β}(x) = β - (1 + β)|x|^α`` on
+``[-1,1]`` reduced modulo 2, at frequency `K` from `oversample * K` samples, aliasing included:
+`PlateauExperiment.deterministic_discretized` at the intervals of the rationals nearest `α`
+and `β` (``183/200`` for ``0.915``). With `cache` a path, the matrix is read from it when it
+was built with the same parameters and the same PlateauExperiment, and written to it
+otherwise; the second value returned says which.
+"""
+function deterministic_matrix(α::Real, β::Real, K::Integer; oversample::Integer,
+                              cache::Union{Nothing,AbstractString} = nothing)
+    key = (alpha = Float64(α), beta = Float64(β), K = K, oversample = oversample,
+           plateau = basename(pkgdir(PlateauExperiment)))
+    if cache !== nothing && isfile(cache)
+        c = Serialization.deserialize(cache)
+        c isa NamedTuple && haskey(c, :key) && c.key == key && return c.P, "read from $cache"
+    end
+    t = @elapsed P = PlateauExperiment.deterministic_discretized(interval(rationalize(α)),
+                                                                interval(rationalize(β)), K;
+                                                                N = oversample * K)
+    cache === nothing && return P, "assembled in $(round(t; digits = 1)) s"
+    mkpath(dirname(abspath(cache)))
+    Serialization.serialize(cache * ".part", (key = key, P = P))
+    mv(cache * ".part", cache; force = true)
+    return P, "assembled in $(round(t; digits = 1)) s and written to $cache"
+end
+
+@doc raw"""
+    unimodal_noise_matrix(α, β, ξ, N; oversample, T = BigFloat) -> Matrix{Complex{Interval{T}}}
+
+The enclosure of the matrix of ``N_ξL_T`` at frequency ``N``, indexed ``-N:N``, for
+``T_{α,β}`` with additive Gaussian noise of standard deviation ``ξ`` on ``[-1,1]``
+(Section 5.4). In ``y = (x + 1)/2`` the noise has standard deviation ``ξ/2``, so the rows of
+[`deterministic_matrix`](@ref) at ``K = N`` are multiplied by ``e^{-2π^2(ξ/2)^2j^2}`` by
+[`galerkin_noise_matrix`](@ref).
+"""
+unimodal_noise_matrix(α::Real, β::Real, ξ::Real, N::Integer; oversample::Integer, T = BigFloat) =
+    galerkin_noise_matrix(first(deterministic_matrix(α, β, N; oversample = oversample)), ξ / 2, N;
+                          T = T)

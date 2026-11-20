@@ -6,6 +6,10 @@ using IntervalArithmetic: mid, radius, mag
 using BallArithmetic: BallArithmetic, BallMatrix
 using RigorousInvariantMeasures
 using ArbNumerics: ArbNumerics, ArbReal, ArbComplex, setworkingprecision
+using Random: Xoshiro, randn
+using Serialization: Serialization
+using CertifiedRecords: read_record, read_endpoint, latest_record
+using PlateauExperiment: PlateauExperiment
 using FFTW   # activates the FFTWExt extension of RigorousInvariantMeasures (FourierAdjoint assembly)
 const RIM = RigorousInvariantMeasures
 
@@ -18,5 +22,7 @@ include("ChebyshevPoisson.jl")
 include("FourierTheorem.jl")
 include("FourierNoise.jl")
 include("AnalyticCircleMap.jl")
+include("Systems.jl")
+include("Empirical.jl")
 
 end

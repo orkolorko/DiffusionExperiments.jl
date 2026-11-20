@@ -1,41 +1,42 @@
-# Figures for Section 5 of the paper, from the TSV files the two scripts write in
-# ~/ResearchData/Diffusion_Data. The host is part of every input name; the figures
-# go to ~/Write/Diffusion/images.
+# Figures for Sections 1, 5 and 6 of the paper, from the records that examples 1, 3 and 9
+# (docs/literate) write in ~/ResearchData/Diffusion_Data: for each, the newest record of the
+# host, whose name is printed. The figures go to ~/Write/Diffusion/images.
 #
 #   HOST=nighthawk julia --project=plots plots/figures.jl
 
-using CairoMakie, DelimitedFiles, Printf
+using CairoMakie, CertifiedRecords, Printf
 
 const HOST = get(ENV, "HOST", gethostname())
-const DATA = joinpath(homedir(), "ResearchData", "Diffusion_Data")
+const DATA = get(ENV, "DATA", joinpath(homedir(), "ResearchData", "Diffusion_Data"))
 const OUT = get(ENV, "OUT", joinpath(homedir(), "Write", "Diffusion", "images"))
 
 const C = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]   # categorical slots 1-4
 const MK = [:circle, :rect, :utriangle, :diamond]
 
-function table(name)
-    raw, hdr = readdlm(joinpath(DATA, "$name.$HOST.tsv"), '\t', String; header = true)
-    col(c) = raw[:, findfirst(==(c), vec(hdr))]
-    return col
+# the rows of the newest record `prefix` of HOST that satisfy `keep`, and its name
+function rows(prefix, keep = d -> true)
+    f = latest_record(DATA, prefix; host = HOST)
+    println("reading ", basename(f))
+    return filter(keep, last(read_record(f)))
 end
 log10b(s) = (x = parse(BigFloat, s); Float64(log10(x)))
 
 set_theme!(fontsize = 11, fonts = (; regular = "TeX Gyre Pagella", bold = "TeX Gyre Pagella Bold"))
 
 # --- radius of the enclosure against N -------------------------------------------
-series = [("lanford_theorem_x2", "Lanford, x²"),
-          ("lanford_theorem_cos", "Lanford, cos 2πx"),
-          ("noise_theorem_xi0.02", "noise ξ = 0.02, cos 2πx"),
-          ("noise_theorem_xi0.1", "noise ξ = 0.1, cos 2πx")]
+series = [(("example1.lanford", d -> d["obs"] == "x2"), "Lanford, x²"),
+          (("example1.lanford", d -> d["obs"] == "cos"), "Lanford, cos 2πx"),
+          (("example3.lanford_noise", d -> d["xi"] == "0.02"), "noise ξ = 0.02, cos 2πx"),
+          (("example3.lanford_noise", d -> d["xi"] == "0.1"), "noise ξ = 0.1, cos 2πx")]
 fig = Figure(size = (430, 300))
 ax = Axis(fig[1, 1]; xscale = log2, xlabel = "N", ylabel = "log₁₀ of the radius",
           xticks = [64, 128, 256, 512], xgridvisible = false,
           ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
 for (i, (f, lab)) in enumerate(series)
-    isfile(joinpath(DATA, "$f.$HOST.tsv")) || (@warn "missing $f"; continue)
-    col = table(f)
-    N = parse.(Int, col("N"))
-    y = log10b.(col("bound"))
+    rs = rows(f...)
+    isempty(rs) && (@warn "no rows for $lab"; continue)
+    N = [parse(Int, d["N"]) for d in rs]
+    y = [log10b(d["bound"]) for d in rs]
     keep = N .>= 64
     lines!(ax, N[keep], y[keep]; color = C[i], linewidth = 2, label = lab)
     scatter!(ax, N[keep], y[keep]; color = C[i], marker = MK[i], markersize = 9,
@@ -49,22 +50,19 @@ x = range(0, 1; length = 801)
 cheb(c, x) = (t = 2x - 1; θ = acos(clamp(t, -1, 1)); sum(c[k+1] * cos(k * θ) for k = 0:length(c)-1))
 four(re, im, js, x) = sum(re[i] * cos(2π * js[i] * x) - im[i] * sin(2π * js[i] * x) for i in eachindex(js))
 
-function chebfun(name)
-    raw, _ = readdlm(joinpath(DATA, "$name.$HOST.tsv"), '\t', Float64; header = true)
-    return raw[:, 2], raw[:, 3]
-end
-function fourfun(name)
-    raw, _ = readdlm(joinpath(DATA, "$name.$HOST.tsv"), '\t', Float64; header = true)
-    js = Int.(raw[:, 1])
-    return (x -> four(raw[:, 2], raw[:, 3], js, x)), (x -> four(raw[:, 4], raw[:, 5], js, x))
+col(rs, c) = [parse(Float64, d[c]) for d in rs]
+chebfun(prefix) = (rs = rows(prefix); (col(rs, "h_k"), col(rs, "u_k")))
+function fourfun(prefix)
+    rs = rows(prefix)
+    js = [parse(Int, d["j"]) for d in rs]
+    reh, imh, reu, imu = col(rs, "re_h"), col(rs, "im_h"), col(rs, "re_u"), col(rs, "im_u")
+    return (x -> four(reh, imh, js, x)), (x -> four(reu, imu, js, x))
 end
 
-hc, uc = chebfun("lanford_functions_cos")
+hc, uc = chebfun("example1.functions_cos")
 curves = Any[("ξ = 0", x -> cheb(hc, x), x -> cheb(uc, x))]
 for ξ in ("0.02", "0.1")
-    f = "noise_functions_xi$ξ"
-    isfile(joinpath(DATA, "$f.$HOST.tsv")) || continue
-    h, u = fourfun(f)
+    h, u = try fourfun("example3.functions_xi$ξ") catch e; (@warn sprint(showerror, e); continue) end
     push!(curves, ("ξ = $ξ", h, u))
 end
 
@@ -88,13 +86,14 @@ hsys = [("lanford_x2", "Lanford, φ = x²"), ("doubling", "perturbed doubling, �
         ("unimodal_xi0.1", "unimodal, ξ = 0.1, φ = cos πx"), ("noise_xi0.1", "Lanford, ξ = 0.1, φ = cos 2πx")]
 hn = parse.(Int, split(get(ENV, "HIST_N", "10,1000,100000"), ","))
 fig = Figure(size = (640, 470))
+hist = rows("example9.histograms")
+mom = rows("example9.moments")
 for (p, (name, lab)) in enumerate(hsys)
-    f = joinpath(DATA, "birkhoff_histograms_$name.$HOST.tsv")
-    isfile(f) || (@warn "missing $f"; continue)
-    raw, _ = readdlm(f, '\t', Float64; header = true)
-    mom, _ = readdlm(joinpath(DATA, "birkhoff_moments_$name.$HOST.tsv"), '\t', Float64; header = true)
-    σ2 = mom[1, 5]
-    ax = Axis(fig[(p - 1) ÷ 2 + 1, (p - 1) % 2 + 1]; title = lab, titlealign = :left, titlefont = :regular,
+    hs = filter(d -> d["system"] == name, hist)
+    isempty(hs) && (@warn "no histogram for $name"; continue)
+    raw = hcat(col(hs, "n"), col(hs, "left"), col(hs, "right"), col(hs, "count"))
+    σ2 = parse(Float64, first(d["sigma2_cert"] for d in mom if d["system"] == name))
+    local ax = Axis(fig[(p - 1) ÷ 2 + 1, (p - 1) % 2 + 1]; title = lab, titlealign = :left, titlefont = :regular,
               titlesize = 10, xgridvisible = false, ygridcolor = (:black, 0.08),
               topspinevisible = false, rightspinevisible = false)
     for (i, n) in enumerate(hn)

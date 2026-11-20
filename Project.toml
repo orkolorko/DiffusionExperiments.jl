@@ -14,11 +14,13 @@ IntervalArithmetic = "d1acc4aa-44c8-5952-acd4-ba5d80a2a253"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 PlateauExperiment = "58a311ec-e281-471f-8342-309ad3fcfc23"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 RigorousInvariantMeasures = "6103b61f-200f-420b-b397-2cbeef157920"
+Serialization = "9e88b42a-f829-5b0c-bbe9-9e923198166b"
 Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
 
 [sources]
-CertifiedRecords = {rev = "42ba8abd17ce3246da95b70a6ef6c3df4208020e", url = "https://github.com/orkolorko/CertifiedRecords.jl.git"}
+CertifiedRecords = {rev = "ed903549ee5f1a0e369578ce7bb69b3141d3af8d", url = "https://github.com/orkolorko/CertifiedRecords.jl.git"}
 PlateauExperiment = {rev = "ce0d500", url = "https://github.com/orkolorko/PlateauExperiment.jl"}
 
 [compat]
@@ -32,6 +34,8 @@ IntervalArithmetic = "1.0.12"
 LinearAlgebra = "1.12.0"
 PlateauExperiment = "0.0.1"
 Printf = "1.11.0"
+Random = "1.11.0"
 RigorousInvariantMeasures = "0.3.0"
+Serialization = "1.11.0"
 Symbolics = "6.58.0"
 julia = "1.12"
