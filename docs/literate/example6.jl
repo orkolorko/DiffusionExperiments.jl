@@ -46,7 +46,8 @@ const OUT = get(ENV, "OUT", joinpath(homedir(), "ResearchData", "Diffusion_Data"
 #
 # The runs of Table "empirical": Lanford's map with ``x^2`` and ``\cos 2\pi x`` in Float64 and
 # 128-bit arithmetic, the noisy Lanford map for ``\xi = 1/10`` and ``1/50`` in Float64;
-# ``10^{10}`` iterates in 64 orbits after ``10^4`` of burn-in, ``M`` from ``10^2`` to ``10^5``.
+# ``10^{10}`` iterates in 64 orbits after ``10^4`` of burn-in, ``M`` from ``10^2`` to ``10^6``, so
+# that each orbit has ``1.56\cdot10^8`` iterates, a multiple of the largest ``M``.
 # A run is `system:arith`, `arith` being `Float64` or a number of bits (Lanford's map only).
 # `SRCHOST` is the host of the records the certified values are read from.
 
@@ -55,7 +56,7 @@ const RUNS = [Tuple(split(r, ":")) for r in split(get(ENV, "RUNS",
     "lanford_x2:Float64,lanford_x2:128,lanford_cos:Float64,lanford_cos:128,noise_xi0.1:Float64,noise_xi0.02:Float64"), ",")]
 const SEEDS = parse.(Int, split(get(ENV, "SEEDS", "20261005"), ","))
 const LOGSM = parse(Int, get(ENV, "LOGSM", "10"))
-const MLIST = parse.(Int, split(get(ENV, "MLIST", "100,1000,10000,100000"), ","))
+const MLIST = parse.(Int, split(get(ENV, "MLIST", "100,1000,10000,100000,1000000"), ","))
 const CHUNKS = parse(Int, get(ENV, "CHUNKS", string(Threads.nthreads())))
 const BURNIN = parse(Int, get(ENV, "BURNIN", "10000"))
 const SRCHOST = get(ENV, "SRCHOST", HOST)
