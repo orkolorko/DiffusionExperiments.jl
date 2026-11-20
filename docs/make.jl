@@ -1,5 +1,25 @@
+# The documentation, and the examples of the paper as markdown pages and notebooks.
+#
+#     julia --project=docs docs/make.jl
+#
+# Each docs/literate/exampleN.jl is turned by Literate into docs/src/examples/exampleN.md
+# and docs/notebooks/exampleN.ipynb, neither executed: the examples run at the paper's
+# parameters for minutes to hours, and are run by hand, writing to ~/ResearchData.
+
 using DiffusionExperiments
 using Documenter
+using Literate
+
+const LIT = joinpath(@__DIR__, "literate")
+const MD = joinpath(@__DIR__, "src", "examples")
+const NB = joinpath(@__DIR__, "notebooks")
+const EXAMPLES = sort(filter(f -> occursin(r"^example\d+\.jl$", f), readdir(LIT)))
+
+for f in EXAMPLES
+    name = splitext(f)[1]
+    Literate.markdown(joinpath(LIT, f), MD; name = name, documenter = false, execute = false)
+    Literate.notebook(joinpath(LIT, f), NB; name = name, execute = false)
+end
 
 DocMeta.setdocmeta!(DiffusionExperiments, :DocTestSetup, :(using DiffusionExperiments); recursive=true)
 
@@ -14,6 +34,7 @@ makedocs(;
     ),
     pages=[
         "Home" => "index.md",
+        "Examples" => ["examples/$(splitext(f)[1]).md" for f in EXAMPLES],
     ],
 )
 

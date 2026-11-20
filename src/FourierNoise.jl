@@ -13,14 +13,17 @@
 # an aliasing error which, since L_T e_k jumps at 0 on the circle, does not decay
 # geometrically.
 
-using ArbNumerics: ArbNumerics, ArbReal, ArbComplex, setworkingprecision
-
 export lanford_noise_matrix, gaussian_L2, galerkin_noise_matrix
 
+# The ball of `x` as an interval of `T`. The midpoint and the radius are converted to
+# BigFloat by rounding to nearest, which moves each by at most half an ulp of the result;
+# the radius is widened by one ulp of each, so the interval contains the ball whatever
+# Arb's precision is.
 function _arb_to_interval(x::ArbReal, ::Type{T}) where {T}
     m = BigFloat(ArbNumerics.midpoint(x))
     r = BigFloat(ArbNumerics.radius(x))
-    return interval(T, m) + interval(T, -r, r)
+    w = interval(BigFloat, r) + interval(BigFloat, eps(m)) + interval(BigFloat, eps(r))
+    return interval(T, m) + interval(T, -sup(w), sup(w))
 end
 _arb_to_interval(z::ArbComplex, ::Type{T}) where {T} =
     complex(_arb_to_interval(real(z), T), _arb_to_interval(imag(z), T))

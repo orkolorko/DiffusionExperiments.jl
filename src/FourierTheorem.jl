@@ -94,7 +94,7 @@ end
 Theorem 4.3 for ``φ = \cos 2πx`` with the Fourier scheme, case (ii):
 ``\|f\|_s = \|f\|_{L^2} + V(f)``, ``V(f) = \sum_{j\ne0}e^{2π|j|η}|\hat f_j|``,
 ``A = 0``, ``B = V(ρ_ξ)`` (``ξ`` the standard deviation on the circle of length 1),
-``S_1 = S_2 = 1``; ``\|h\|_s \le 2B + 1`` (Lemma 2.5), ``\|L\|_{s\to s} \le M_w + B``,
+``S_1 = S_2 = 1``; ``\|h\|_s \le 2B + 1`` (Lemma 2.8), ``\|L\|_{s\to s} \le M_w + B``,
 ``δ_N \le K_N(2M_w + B)`` with ``K_N = e^{-2π(N+1)η}``, ``R_s`` from Proposition B.1,
 ``\|M_φ\|_s \le 1 + e^{2πη}``. `ηs` is a list of strip widths; the bound is returned for each.
 """
@@ -128,7 +128,7 @@ end
 Theorem 4.3 for ``φ = \cos 2πx`` with the Fourier scheme, case (i), ``\mathcal B_s = W^{m,1}``
 with ``V(f) = \|f^{(m)}\|_{L^1}`` and ``\|f\|_s = \|f\|_{L^2} + V(f)``, so ``S_1 = S_2 = 1``
 (Section `subsec:doubling`). `A`, `B` are the constants of ``V(Lf) \le AV(f) + B\|f\|_{L^1}``,
-``A < 1``; `Mw` bounds ``\|L\|_{L^2\to L^2}``. Then ``\|h\|_s \le 2B/(1 - A) + 1`` (Lemma 2.5),
+``A < 1``; `Mw` bounds ``\|L\|_{L^2\to L^2}``. Then ``\|h\|_s \le 2B/(1 - A) + 1`` (Lemma 2.8),
 ``\|L\|_{s\to s} \le \max\{A, M_w + B\}``, ``K_N = (2/(2m-1))^{1/2}(2π)^{-m}N^{-(m-1/2)}``
 (Lemma `lem:KN-sobolev`), ``δ_N \le K_N(\|L\|_{s\to s} + M_w)`` (Lemma `lem:deltaN`), ``R_s``
 from Proposition B.1, and, by the Leibniz rule with ``\|f^{(r)}\|_{L^1} \le V(f)`` for

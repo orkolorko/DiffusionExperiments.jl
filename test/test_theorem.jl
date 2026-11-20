@@ -53,8 +53,7 @@ using GenericFFT, GenericSchur, FFTW, Symbolics
             G = BernsteinGeometry(3.5, mod1_dynamic(f); T = T)
             ρ = interval(T, 3.75)
             Dbig = mod1_dynamic(f; T = BigFloat)
-            asm(K) = RigorousInvariantMeasures.assemble(Chebyshev(K, Eρ(3.75); T = T), Dbig;
-                                                       ϵ = BigFloat(2)^-400, max_iter = 400, T = T)
+            asm(K) = chebyshev_operator(Dbig, 3.75, K)
             cert = single_space_certificate(asm(128), G, ρ)
             @test sup(cert.α) < 0.01
             φ = [interval(T, 3) / 8, interval(T, 1) / 2, interval(T, 1) / 8]

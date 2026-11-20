@@ -17,7 +17,7 @@
 # All scalar bounds are interval enclosures; `sup` is taken at the end.
 
 export BernsteinGeometry, single_space_certificate, theorem_bound_chebyshev,
-       cheb_product, ell_covector
+       cheb_product, ell_covector, chebyshev_operator, chebyshev_observable
 
 # --- coefficients and norms ---------------------------------------------------
 
@@ -92,6 +92,51 @@ end
 function BernsteinGeometry(r::Real, D; T = BigFloat, n = 512)
     R, W = RIM.bernstein_geometry(Eρ(r), D; n = n)
     return BernsteinGeometry{T}(_iv(T, r), _iv(T, R), _iv(T, W))
+end
+
+@doc raw"""
+    chebyshev_operator(D, ρ, N; T = BigFloat) -> Matrix{Interval{T}}
+
+The matrix of the interpolated transfer operator of the dynamic `D` at the ``N+1``
+Chebyshev points, entry ``(k, j)`` the ``k``-th interpolation coefficient of
+``LT_j``, enclosed in interval arithmetic at the current `BigFloat` precision by
+`RigorousInvariantMeasures.assemble`; the preimages are computed to
+``2^{-\lfloor 0.9p\rfloor}`` at precision ``p``. `N` must be a power of two, which
+the certified FFT of the transform needs. The truncated operator of Appendix C
+differs from it by the aliasing of Lemma C.4, which [`apply_QN`](@ref) and
+[`meanzero_resolvent_bound`](@ref) add.
+"""
+function chebyshev_operator(D, ρ::Real, N::Integer; T = BigFloat)
+    ϵ = BigFloat(2)^(-round(Int, 0.9 * precision(BigFloat)))
+    return RIM.assemble(Chebyshev(N, Eρ(ρ); T = T), D; ϵ = ϵ, max_iter = 400, T = T)
+end
+
+@doc raw"""
+    chebyshev_observable(kind, N, ρ) -> (c, τ)
+
+Enclosures `c` of the Chebyshev coefficients, in ``t = 2x - 1``, of the observable up
+to degree ``N``, and `τ` bounding ``\sum_{k>N}|c_k|ρ^k``, the input `τφ` of
+[`theorem_bound_chebyshev`](@ref).
+
+- `:x2`, ``φ(x) = x^2 = \tfrac38 + \tfrac12T_1 + \tfrac18T_2``, exactly, `τ = 0`.
+- `:cos`, ``φ(x) = \cos 2πx = -\cos πt = -J_0(π) - 2\sum_{m\ge1}(-1)^mJ_{2m}(π)T_{2m}``
+  (Jacobi–Anger), the Bessel values enclosed by Arb at the current precision; with
+  ``|J_k(π)| \le (π/2)^k/k!``, ``τ = 2a^{N+1}/((N+1)!\,(1 - a/(N+2)))``,
+  ``a = πρ/2``, valid for ``a < N + 2``.
+"""
+function chebyshev_observable(kind::Symbol, N::Integer, ρ::Interval{T}) where {T}
+    kind == :x2 && return [_iv(T, 3) / 8, _iv(T, 1) / 2, _iv(T, 1) / 8], _iv(T, 0)
+    kind == :cos || throw(ArgumentError("observable must be :x2 or :cos, got $kind"))
+    setworkingprecision(ArbReal, bits = precision(BigFloat))
+    c = [_iv(T, 0) for _ = 0:N]
+    for k = 0:2:N
+        J = _arb_to_interval(ArbNumerics.besselj(ArbReal(k), ArbReal(π)), T)
+        c[k+1] = k == 0 ? -J : -2 * (-1)^(k ÷ 2) * J
+    end
+    a = _pi(T) * ρ / 2
+    sup(a) < N + 2 || throw(ArgumentError("the tail bound needs pi rho/2 < N + 2"))
+    τ = 2 * a^(N + 1) / _iv(T, factorial(big(N + 1))) / (1 - a / (N + 2))
+    return c, τ
 end
 
 "``C_2 = 2W(1-(r/ρ)^2)^{-1/2} \\ge \\|L\\|_{E_{ρ,2} \\to E_{R,2}}``, Lemma C.3."
