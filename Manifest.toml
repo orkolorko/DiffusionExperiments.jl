@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "0e4d9f8b8e92f4105aa3b8cb0c93f9d70ce32682"
+project_hash = "2f1d7af878ee6da003e3a442bade3c055e3a2e58"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -250,9 +250,9 @@ version = "0.5.2"
 
 [[deps.CertifiedRecords]]
 deps = ["HTTP", "JSON", "MD5", "Printf", "SHA"]
-git-tree-sha1 = "be3b0a089f6fa06b3e3eb955ae7aa416491c6a4e"
-repo-rev = "7f05e6fd17312c66d54cbef17c0214ab9a3dc071"
-repo-url = "git@github.com:orkolorko/CertifiedRecords.jl.git"
+git-tree-sha1 = "26aa38da26fc3fc9e817b06926e6b04d04a854f5"
+repo-rev = "42ba8abd17ce3246da95b70a6ef6c3df4208020e"
+repo-url = "https://github.com/orkolorko/CertifiedRecords.jl.git"
 uuid = "a1382eeb-e40a-4ccf-aad2-2f06b8114ecb"
 version = "0.0.1-DEV"
 

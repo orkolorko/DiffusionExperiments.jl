@@ -18,7 +18,7 @@ RigorousInvariantMeasures = "6103b61f-200f-420b-b397-2cbeef157920"
 Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
 
 [sources]
-CertifiedRecords = {rev = "7f05e6fd17312c66d54cbef17c0214ab9a3dc071", url = "git@github.com:orkolorko/CertifiedRecords.jl.git"}
+CertifiedRecords = {rev = "42ba8abd17ce3246da95b70a6ef6c3df4208020e", url = "https://github.com/orkolorko/CertifiedRecords.jl.git"}
 PlateauExperiment = {rev = "ce0d500", url = "https://github.com/orkolorko/PlateauExperiment.jl"}
 
 [compat]
