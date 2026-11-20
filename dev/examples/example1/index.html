@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Example 1: Lanford&#39;s map · DiffusionExperiments.jl</title><meta name="title" content="Example 1: Lanford&#39;s map · DiffusionExperiments.jl"/><meta property="og:title" content="Example 1: Lanford&#39;s map · DiffusionExperiments.jl"/><meta property="twitter:title" content="Example 1: Lanford&#39;s map · DiffusionExperiments.jl"/><meta name="description" content="Documentation for DiffusionExperiments.jl."/><meta property="og:description" content="Documentation for DiffusionExperiments.jl."/><meta property="twitter:description" content="Documentation for DiffusionExperiments.jl."/><meta property="og:url" content="https://orkolorko.github.io/DiffusionExperiments.jl/examples/example1/"/><meta property="twitter:url" content="https://orkolorko.github.io/DiffusionExperiments.jl/examples/example1/"/><link rel="canonical" href="https://orkolorko.github.io/DiffusionExperiments.jl/examples/example1/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">DiffusionExperiments.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Examples</span><ul><li class="is-active"><a class="tocitem" href>Example 1: Lanford&#39;s map</a><ul class="internal"><li><a class="tocitem" href="#Parameters"><span>Parameters</span></a></li><li><a class="tocitem" href="#Stage-1:-the-geometry"><span>Stage 1: the geometry</span></a></li><li><a class="tocitem" href="#Stage-2:-the-resolvent-of-the-abstract-operator"><span>Stage 2: the resolvent of the abstract operator</span></a></li><li><a class="tocitem" href="#Stage-3:-Theorem-4.3-at-each-N"><span>Stage 3: Theorem 4.3 at each N</span></a></li><li><a class="tocitem" href="#Re-certify"><span>Re-certify</span></a></li></ul></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Examples</a></li><li class="is-active"><a href>Example 1: Lanford&#39;s map</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Example 1: Lanford&#39;s map</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/orkolorko/DiffusionExperiments.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/orkolorko/DiffusionExperiments.jl/blob/main/docs/src/examples/example1.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Example-1:-Lanford&#39;s-map"><a class="docs-heading-anchor" href="#Example-1:-Lanford&#39;s-map">Example 1: Lanford&#39;s map</a><a id="Example-1:-Lanford&#39;s-map-1"></a><a class="docs-heading-anchor-permalink" href="#Example-1:-Lanford&#39;s-map" title="Permalink"></a></h1><p>Section 5.1 of the paper: the map <span>$T(x) = 2x + \tfrac12x(1-x) \bmod 1$</span> with the observables <span>$x^2$</span> and <span>$\cos 2\pi x$</span>, in the Chebyshev scheme of Appendix C, case (iii) of (H1): strong space <span>$E_{\rho,2}$</span>, weak space <span>$L^2$</span> with the Chebyshev weight.</p><pre><code class="nohighlight hljs">julia --project=. -t 16 docs/literate/example1.jl</code></pre><p>The driver is the experiment read from above; the work is in functions of the package, each documented where it lives:</p><ul><li><code>BernsteinGeometry</code>: the triple <span>$(r, R, W)$</span> of Assumption C.2;</li><li><code>chebyshev_operator</code>: the interpolated operator at the <span>$N+1$</span> Chebyshev points;</li><li><code>single_space_certificate</code>: <span>$R_s$</span> from Proposition C.6 at one <span>$K$</span>;</li><li><code>chebyshev_observable</code>: the coefficients of <span>$\varphi$</span> and the bound on their tail;</li><li><code>theorem_bound_chebyshev</code>: every input of Theorem 4.3 at one <span>$N$</span>, and the enclosure.</li></ul><p>Three modes, chosen by what is on disk:</p><ul><li><strong>from scratch</strong>: no record of this commit and machine, every <span>$N$</span> is run;</li><li><strong>continue</strong>: the record exists, and only the <span>$N$</span> it lacks are run;</li><li><strong>re-certify</strong>: <code>VERIFY=1 RECORD=&lt;file&gt;</code> evaluates every row of a record again at its own parameters and compares the enclosure with the recorded one.</li></ul><pre><code class="language-julia hljs">using DiffusionExperiments
+using RigorousInvariantMeasures: mod1_dynamic
+using IntervalArithmetic: interval, inf, sup, mid
+using GenericFFT, GenericSchur, FFTW, Symbolics
+using Printf
+
+const SCRIPT = splitext(basename(@__FILE__))[1]
+const HOST = gethostname()
+const COMMIT = try readchomp(`git -C $(pkgdir(DiffusionExperiments)) rev-parse --short HEAD`) catch; &quot;unknown&quot; end
+const OUT = get(ENV, &quot;OUT&quot;, joinpath(homedir(), &quot;ResearchData&quot;, &quot;Diffusion_Data&quot;))</code></pre><h2 id="Parameters"><a class="docs-heading-anchor" href="#Parameters">Parameters</a><a id="Parameters-1"></a><a class="docs-heading-anchor-permalink" href="#Parameters" title="Permalink"></a></h2><p>The values of Section 5.1: <span>$r = 7/2$</span>, <span>$\rho = 15/4$</span>, the certificate at <span>$K = 128$</span>, <span>$N$</span> from 64 to 512, 1280 bits.</p><pre><code class="language-julia hljs">const VERIFY = get(ENV, &quot;VERIFY&quot;, &quot;0&quot;) == &quot;1&quot;
+# re-certifying, the parameters are the record&#39;s own, which every row carries
+const ONRECORD = if VERIFY
+    rows = last(read_record(ENV[&quot;RECORD&quot;]))
+    p = unique((d[&quot;r&quot;], d[&quot;rho&quot;], d[&quot;K&quot;], d[&quot;prec&quot;]) for d in rows)
+    length(p) == 1 || error(&quot;rows of $(ENV[&quot;RECORD&quot;]) disagree on r, rho, K or prec: $p&quot;)
+    only(p)
+end
+const R0 = parse(Float64, VERIFY ? ONRECORD[1] : get(ENV, &quot;R0&quot;, &quot;3.5&quot;))
+const RHO = parse(Float64, VERIFY ? ONRECORD[2] : get(ENV, &quot;RHO&quot;, &quot;3.75&quot;))
+const KCERT = parse(Int, VERIFY ? ONRECORD[3] : get(ENV, &quot;KCERT&quot;, &quot;128&quot;))
+const NLIST = parse.(Int, split(get(ENV, &quot;NLIST&quot;, &quot;64,128,256,512&quot;), &quot;,&quot;))
+const PREC = parse(Int, VERIFY ? ONRECORD[4] : get(ENV, &quot;PREC&quot;, &quot;1280&quot;))
+const OBS = Symbol.(split(get(ENV, &quot;OBS&quot;, &quot;x2,cos&quot;), &quot;,&quot;))
+setprecision(BigFloat, PREC)
+const T = BigFloat
+
+lanford(x) = 2x + x * (1 - x) / 2
+const D64 = mod1_dynamic(lanford)
+const DBIG = mod1_dynamic(lanford; T = BigFloat)
+const ρ = interval(T, RHO)
+
+# Wormell 2019, Theorem 2.5(b): sigma^2(x^2) to within 6e-124
+const WORMELL = big&quot;0.3601094861991606728988241868285767492416699977972288643589778658381744031036174779814027832110836467690394108480319999606647&quot;
+
+@printf(&quot;# %s on %s, %d threads, %d bits, commit %s\n&quot;, SCRIPT, HOST, Threads.nthreads(), PREC, COMMIT)</code></pre><h2 id="Stage-1:-the-geometry"><a class="docs-heading-anchor" href="#Stage-1:-the-geometry">Stage 1: the geometry</a><a id="Stage-1:-the-geometry-1"></a><a class="docs-heading-anchor-permalink" href="#Stage-1:-the-geometry" title="Permalink"></a></h2><p>Assumption C.2 for the map read on <span>$[-1,1]$</span>: the inverse branches map <span>$E_R$</span> into <span>$E_r$</span>, and <span>$\sup_{E_R}|Lf| \le W\sup_{E_r}|f|$</span>.</p><pre><code class="language-julia hljs">const G = BernsteinGeometry(R0, D64; T = T)
+inf(G.r) &lt; RHO &lt; sup(G.R) || error(&quot;need r &lt; rho &lt; R&quot;)
+@printf(&quot;#   r = %s, R &gt;= %.6f, W &lt;= %.6f; rho = %s, q = rho/R &lt;= %.6f, C_2 &lt;= %.6f\n&quot;,
+        R0, inf(G.R), sup(G.W), RHO, sup(ρ / G.R), sup(DiffusionExperiments.C2(G, ρ)))</code></pre><h2 id="Stage-2:-the-resolvent-of-the-abstract-operator"><a class="docs-heading-anchor" href="#Stage-2:-the-resolvent-of-the-abstract-operator">Stage 2: the resolvent of the abstract operator</a><a id="Stage-2:-the-resolvent-of-the-abstract-operator-1"></a><a class="docs-heading-anchor-permalink" href="#Stage-2:-the-resolvent-of-the-abstract-operator" title="Permalink"></a></h2><p>Proposition C.6 at <span>$K$</span>: a property of <span>$L$</span> on <span>$E_{\rho,2}$</span>, computed once and used at every <span>$N$</span>.</p><pre><code class="language-julia hljs">const QK, CERT, TCERT = let t = time()
+    q = chebyshev_operator(DBIG, RHO, KCERT)
+    q, single_space_certificate(q, G, ρ), time() - t
+end
+@printf(&quot;#   K = %d (%.1f s): R_K^U &lt;= %s, eta_K &lt;= %s, R(1,L_K) &lt;= %s, eps_K &lt;= %s, alpha &lt;= %s\n&quot;,
+        KCERT, TCERT, fmt_upper(CERT.RKU), fmt_upper(CERT.η), fmt_upper(CERT.RLK),
+        fmt_upper(CERT.ε), fmt_upper(CERT.α))
+@printf(&quot;#   R_s &lt;= %s\n&quot;, fmt_upper(CERT.Rs))
+sup(CERT.α) &lt; 1 || error(&quot;the certificate does not close at K = $KCERT&quot;)</code></pre><h2 id="Stage-3:-Theorem-4.3-at-each-N"><a class="docs-heading-anchor" href="#Stage-3:-Theorem-4.3-at-each-N">Stage 3: Theorem 4.3 at each N</a><a id="Stage-3:-Theorem-4.3-at-each-N-1"></a><a class="docs-heading-anchor-permalink" href="#Stage-3:-Theorem-4.3-at-each-N" title="Permalink"></a></h2><p>One row per observable and <span>$N$</span>: the inputs that depend on <span>$N$</span>, and the enclosure <span>$[\hat\sigma^2_N - E, \hat\sigma^2_N + E]$</span> with its endpoints written in full.</p><pre><code class="language-julia hljs">const COLS = [&quot;obs&quot;, &quot;N&quot;, &quot;prec&quot;, &quot;r&quot;, &quot;R&quot;, &quot;W&quot;, &quot;rho&quot;, &quot;K&quot;, &quot;R_s&quot;, &quot;R_N&quot;, &quot;Rbar&quot;, &quot;delta_N&quot;,
+              &quot;eps_N&quot;, &quot;d_N&quot;, &quot;h_rho&quot;, &quot;r_tilde&quot;, &quot;E_P&quot;, &quot;E_III&quot;, &quot;E_2&quot;, &quot;E_mu&quot;, &quot;bound&quot;,
+              &quot;sigma2_lo&quot;, &quot;sigma2_hi&quot;, &quot;lo_bits&quot;, &quot;hi_bits&quot;, &quot;t_assemble&quot;, &quot;t_bound&quot;]
+
+function certify_row(obs, N, QL)
+    φ, τ = chebyshev_observable(obs, N, ρ)
+    tb = @elapsed r = theorem_bound_chebyshev(QL, G, ρ, CERT.Rs, φ; τφ = τ,
+                                              φinf = interval(T, 1))
+    enc = r.σ2 + interval(T, -sup(r.total), sup(r.total))
+    return r, enc, tb
+end
+
+function report(obs, N, r, enc)
+    @printf(&quot;%-4s N = %4d: sigma^2 in [%s, %s]\n&quot;, obs, N,
+            string(Float64(inf(enc), RoundDown)), string(Float64(sup(enc), RoundUp)))
+    @printf(&quot;     radius &lt;= %s = E_P %s + E_III %s + E_2 %s + E_mu %s\n&quot;, fmt_upper(r.total),
+            fmt_upper(r.EP), fmt_upper(r.EIII), fmt_upper(r.E2), fmt_upper(r.Eμ))
+    @printf(&quot;     R_N &lt;= %s, delta_N &lt;= %s, eps_N &lt;= %s, d_N &lt;= %s, ||h||_rho &lt;= %s, ||r~|| &lt;= %s\n&quot;,
+            fmt_upper(r.RN), fmt_upper(r.δN), fmt_upper(r.εN), fmt_upper(r.dN),
+            fmt_upper(r.hρ), fmt_upper(r.rnorm))
+    obs == :x2 &amp;&amp; @printf(&quot;     |midpoint - Wormell| = %.3e\n&quot;, Float64(abs(mid(r.σ2) - WORMELL)))
+    flush(stdout)
+end
+
+if VERIFY</code></pre><h2 id="Re-certify"><a class="docs-heading-anchor" href="#Re-certify">Re-certify</a><a id="Re-certify-1"></a><a class="docs-heading-anchor-permalink" href="#Re-certify" title="Permalink"></a></h2><p>Every row of <code>RECORD</code> is evaluated again at its own <code>N</code> and observable; the recomputed enclosure must lie inside the recorded one.</p><pre><code class="language-julia hljs">    # an endpoint is written as the shortest decimal that gives it back at its own
+    # precision, which the record carries, so it is read at that precision
+    exact(t, bits) = setprecision(() -&gt; parse(BigFloat, t), BigFloat, parse(Int, bits))
+    file = ENV[&quot;RECORD&quot;]
+    rows = last(read_record(file))
+    bad = let bad = 0
+        for row in rows
+            obs, N = Symbol(row[&quot;obs&quot;]), parse(Int, row[&quot;N&quot;])
+            r, enc, _ = certify_row(obs, N, chebyshev_operator(DBIG, RHO, N))
+            report(obs, N, r, enc)
+            lo, hi = exact(row[&quot;sigma2_lo&quot;], row[&quot;lo_bits&quot;]), exact(row[&quot;sigma2_hi&quot;], row[&quot;hi_bits&quot;])
+            ok = lo &lt;= inf(enc) &amp;&amp; sup(enc) &lt;= hi
+            @printf(&quot;     recorded enclosure %s (lo: %.3e, hi: %.3e)\n&quot;, ok ? &quot;contains the recomputed one&quot; : &quot;DOES NOT contain it&quot;, Float64(inf(enc) - lo), Float64(hi - sup(enc)))
+            bad += !ok
+        end
+        bad
+    end
+    @printf(&quot;# %d rows re-certified, %d differ\n&quot;, length(rows), bad)
+    bad == 0 || error(&quot;$bad rows of $file do not re-certify&quot;)
+else
+    record = joinpath(OUT, &quot;$SCRIPT.lanford.$COMMIT.$HOST.tsv&quot;)
+    created = open_record(record, run_header(SCRIPT; r = R0, rho = RHO, K = KCERT, prec = PREC,
+                                             R_s = fmt_upper(CERT.Rs)), COLS)
+    done = created ? Set{Tuple{Symbol,Int}}() :
+           Set((Symbol(d[&quot;obs&quot;]), parse(Int, d[&quot;N&quot;])) for d in last(read_record(record)))
+    @printf(&quot;# %s %s, %d rows already on record\n&quot;, created ? &quot;started&quot; : &quot;continuing&quot;,
+            basename(record), length(done))
+    for N in NLIST
+        todo = [o for o in OBS if (o, N) ∉ done]
+        isempty(todo) &amp;&amp; continue
+        ta = @elapsed QL = N == KCERT ? QK : chebyshev_operator(DBIG, RHO, N)
+        for obs in todo
+            r, enc, tb = certify_row(obs, N, QL)
+            report(obs, N, r, enc)
+            append_record(record, Any[obs, N, PREC, R0, G.R, G.W, RHO, KCERT, CERT.Rs, r.RN,
+                                      r.Rbar, r.δN, r.εN, r.dN, r.hρ, r.rnorm, r.EP, r.EIII,
+                                      r.E2, r.Eμ, r.total, string(inf(enc)), string(sup(enc)),
+                                      precision(inf(enc)), precision(sup(enc)),
+                                      round(ta; digits = 1), round(tb; digits = 1)])</code></pre><p>the coefficients of h_N and u~ at the largest N, for the figure; midpoints only</p><pre><code class="language-julia hljs">            if N == maximum(NLIST)
+                open(joinpath(OUT, &quot;$SCRIPT.functions_$obs.$COMMIT.$HOST.tsv&quot;), &quot;w&quot;) do io
+                    println(io, &quot;k\th_k\tu_k&quot;)
+                    for k in eachindex(r.hN)
+                        println(io, k - 1, &#39;\t&#39;, Float64(mid(r.hN[k])), &#39;\t&#39;, Float64(mid(r.ut[k])))
+                    end
+                end
+            end
+        end
+    end
+    @printf(&quot;# wrote %s\n&quot;, record)
+end</code></pre><hr/><p><em>This page was generated using <a href="https://github.com/fredrikekre/Literate.jl">Literate.jl</a>.</em></p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../../">« Home</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Friday 20 November 2026 02:29">Friday 20 November 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
