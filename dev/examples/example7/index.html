@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Example 7: the bias of batch means, from the correlations · DiffusionExperiments.jl</title><meta name="title" content="Example 7: the bias of batch means, from the correlations · DiffusionExperiments.jl"/><meta property="og:title" content="Example 7: the bias of batch means, from the correlations · DiffusionExperiments.jl"/><meta property="twitter:title" content="Example 7: the bias of batch means, from the correlations · DiffusionExperiments.jl"/><meta name="description" content="Documentation for DiffusionExperiments.jl."/><meta property="og:description" content="Documentation for DiffusionExperiments.jl."/><meta property="twitter:description" content="Documentation for DiffusionExperiments.jl."/><meta property="og:url" content="https://orkolorko.github.io/DiffusionExperiments.jl/examples/example7/"/><meta property="twitter:url" content="https://orkolorko.github.io/DiffusionExperiments.jl/examples/example7/"/><link rel="canonical" href="https://orkolorko.github.io/DiffusionExperiments.jl/examples/example7/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">DiffusionExperiments.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Examples</span><ul><li><a class="tocitem" href="../example1/">Example 1: Lanford&#39;s map</a></li><li><a class="tocitem" href="../example2/">Example 2: a perturbation of the doubling map</a></li><li><a class="tocitem" href="../example3/">Example 3: Lanford&#39;s map with additive Gaussian noise</a></li><li><a class="tocitem" href="../example4/">Example 4: a unimodal map with additive Gaussian noise</a></li><li><a class="tocitem" href="../example5/">Example 5: the logistic map with Gaussian noise, as a function of the noise</a></li><li><a class="tocitem" href="../example6/">Example 6: batch means against the certified values</a></li><li class="is-active"><a class="tocitem" href>Example 7: the bias of batch means, from the correlations</a><ul class="internal"><li><a class="tocitem" href="#Parameters"><span>Parameters</span></a></li><li><a class="tocitem" href="#Stage-1:-the-correlations-and-the-expected-estimator"><span>Stage 1: the correlations and the expected estimator</span></a></li><li><a class="tocitem" href="#Stage-2:-against-the-batch-means-of-Example-6"><span>Stage 2: against the batch means of Example 6</span></a></li><li><a class="tocitem" href="#Re-certify"><span>Re-certify</span></a></li></ul></li><li><a class="tocitem" href="../example8/">Example 8: the cycles of the floating-point orbits of Lanford&#39;s map</a></li><li><a class="tocitem" href="../example9/">Example 9: the distribution of the Birkhoff sums</a></li><li><a class="tocitem" href="../example10/">Example 10: a batch means scan of the random logistic map</a></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Examples</a></li><li class="is-active"><a href>Example 7: the bias of batch means, from the correlations</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Example 7: the bias of batch means, from the correlations</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/orkolorko/DiffusionExperiments.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/orkolorko/DiffusionExperiments.jl/blob/main/docs/src/examples/example7.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Example-7:-the-bias-of-batch-means,-from-the-correlations"><a class="docs-heading-anchor" href="#Example-7:-the-bias-of-batch-means,-from-the-correlations">Example 7: the bias of batch means, from the correlations</a><a id="Example-7:-the-bias-of-batch-means,-from-the-correlations-1"></a><a class="docs-heading-anchor-permalink" href="#Example-7:-the-bias-of-batch-means,-from-the-correlations" title="Permalink"></a></h1><p>Section 6 of the paper, the column <span>$E_M$</span> of Table &quot;empirical&quot;: the expected value of the batch means estimator centred at <span>$\mu$</span>, for an orbit started from the invariant density,</p><p class="math-container">\[E_M = \sigma^2 - 2\sum_{k\ge M}C(k) - \frac2M\sum_{k=1}^{M-1}kC(k),\]</p><p>with the correlations <span>$C(k) = \ell(\varphi\,Q_N^k((\varphi - \mu_N)h_N))$</span> computed in floating point from the midpoint <span>$Q_N$</span> of the discretised operator and its fixed point <span>$h_N$</span>. These are not enclosures. As a check, <span>$C(0) + 2\sum_{k\ge1}C(k)$</span> is printed and recorded beside the certified <span>$\sigma^2$</span>; then every batch means estimate of Example 6 for the system is compared with <span>$E_M$</span> in units of its predicted standard deviation.</p><pre><code class="nohighlight hljs">julia --project=. docs/literate/example7.jl</code></pre><p>The work is in functions of the package, each documented where it lives:</p><ul><li><code>correlation_operator</code>: <span>$Q_N$</span>, <span>$h_N$</span>, multiplication by <span>$\varphi$</span> and <span>$\ell(\varphi\,\cdot)$</span>;</li><li><code>correlations</code>: the <span>$C(k)$</span>; <code>expected_batch_mean</code>: <span>$E_M$</span>;</li><li><code>empirical_system</code>: the certified <span>$\sigma^2$</span>, read from the newest records of Examples 1 to 4.</li></ul><p>Three modes, chosen by what is on disk:</p><ul><li><strong>from scratch</strong>: no record of this commit and machine, every system is computed;</li><li><strong>continue</strong>: the record exists, and only the systems it lacks are computed;</li><li><strong>re-certify</strong>: <code>VERIFY=1 RECORD=&lt;file&gt;</code> computes every system of a record again at its own <span>$N$</span> and precision, and compares every <span>$E_M$</span> with the recorded one, which it must equal.</li></ul><pre><code class="language-julia hljs">using DiffusionExperiments
+using CertifiedRecords
+using GenericFFT, GenericSchur, FFTW, Symbolics   # the Chebyshev assembly needs them
+using Printf
+
+const SCRIPT = splitext(basename(@__FILE__))[1]
+const HOST = gethostname()
+const COMMIT = try readchomp(`git -C $(pkgdir(DiffusionExperiments)) rev-parse --short HEAD`) catch; &quot;unknown&quot; end
+const OUT = get(ENV, &quot;OUT&quot;, joinpath(homedir(), &quot;ResearchData&quot;, &quot;Diffusion_Data&quot;))</code></pre><h2 id="Parameters"><a class="docs-heading-anchor" href="#Parameters">Parameters</a><a id="Parameters-1"></a><a class="docs-heading-anchor-permalink" href="#Parameters" title="Permalink"></a></h2><p>The values of Section 6: <span>$N = 64$</span> for Lanford&#39;s map with and without noise <span>$\xi = 1/10$</span>, <span>$N = 128$</span> for <span>$\xi = 1/50$</span>, and <span>$N = 64$</span> for the perturbed doubling and the unimodal map; 256 bits; <span>$M$</span> from <span>$10^2$</span> to <span>$10^6$</span>. A system is <code>name:N</code>.</p><pre><code class="language-julia hljs">const VERIFY = get(ENV, &quot;VERIFY&quot;, &quot;0&quot;) == &quot;1&quot;
+const ONRECORD = if VERIFY
+    rows = last(read_record(ENV[&quot;RECORD&quot;]))
+    p = unique(d[&quot;prec&quot;] for d in rows)
+    length(p) == 1 || error(&quot;rows of $(ENV[&quot;RECORD&quot;]) disagree on prec: $p&quot;)
+    only(p)
+end
+const PREC = parse(Int, VERIFY ? ONRECORD : get(ENV, &quot;PREC&quot;, &quot;256&quot;))
+const SYSTEMS = [(String(a), parse(Int, b)) for (a, b) in split.(split(get(ENV, &quot;SYSTEMS&quot;,
+    &quot;lanford_x2:64,lanford_cos:64,noise_xi0.1:64,noise_xi0.02:128,doubling:64,unimodal_xi0.1:64&quot;), &quot;,&quot;), &quot;:&quot;)]
+const KMAX = parse(Int, get(ENV, &quot;KMAX&quot;, &quot;100000&quot;))
+const MLIST = parse.(Int, split(get(ENV, &quot;MLIST&quot;, &quot;100,1000,10000,100000,1000000&quot;), &quot;,&quot;))
+const SRCHOST = get(ENV, &quot;SRCHOST&quot;, HOST)
+setprecision(BigFloat, PREC)
+const T = BigFloat
+
+@printf(&quot;# %s on %s, %d threads, %d bits, commit %s\n&quot;, SCRIPT, HOST, Threads.nthreads(), PREC, COMMIT)</code></pre><h2 id="Stage-1:-the-correlations-and-the-expected-estimator"><a class="docs-heading-anchor" href="#Stage-1:-the-correlations-and-the-expected-estimator">Stage 1: the correlations and the expected estimator</a><a id="Stage-1:-the-correlations-and-the-expected-estimator-1"></a><a class="docs-heading-anchor-permalink" href="#Stage-1:-the-correlations-and-the-expected-estimator" title="Permalink"></a></h2><p>For one system at one <span>$N$</span>: the <span>$C(k)$</span> until 20 consecutive ones fall below <span>$10^{-30}|C(0)|$</span>, the certified centre <span>$\sigma^2_{\mathrm{cert}}$</span> (in BigFloat), and <span>$E_M$</span> for each <span>$M$</span>.</p><pre><code class="language-julia hljs">const COLS = [&quot;system&quot;, &quot;N&quot;, &quot;prec&quot;, &quot;terms&quot;, &quot;mu&quot;, &quot;C0&quot;, &quot;sigma2_from_C&quot;, &quot;sigma2_cert&quot;, &quot;M&quot;,
+              &quot;expected&quot;, &quot;bias&quot;, &quot;t_operator&quot;, &quot;cert_record&quot;]
+
+function predict(name, N, Ms)
+    sys = empirical_system(name, OUT; host = SRCHOST)
+    op = correlation_operator(name, N; T = T)
+    C, μ = correlations(op; kmax = KMAX)
+    σ2cert = T(sys.σ2centre)
+    σ2rec = C[1] + 2 * sum(C[2:end])
+    @printf(&quot;%s: N = %d, operator in %.1f s; mu = %.17g; C(0) = %.10g, C(1) = %.4g, C(10) = %.4g; %d terms\n&quot;,
+            name, N, op.t, Float64(μ), Float64(C[1]), Float64(C[2]), Float64(get(C, 11, T(0))), length(C))
+    @printf(&quot;     sigma^2 from the C(k) = %.17g, certified %.17g, difference %.2e\n&quot;,
+            Float64(σ2rec), Float64(σ2cert), Float64(σ2rec - σ2cert))
+    rows = map(Ms) do M
+        E = expected_batch_mean(C, σ2cert, M)
+        @printf(&quot;     M = %7d: expected estimator %.8f, bias %+.3e\n&quot;, M, Float64(E), Float64(E - σ2cert))
+        (M = M, E = Float64(E), bias = Float64(E - σ2cert))
+    end
+    flush(stdout)
+    return (sys = sys, C = C, μ = μ, σ2rec = σ2rec, σ2cert = σ2cert, rows = rows, t = op.t)
+end</code></pre><h2 id="Stage-2:-against-the-batch-means-of-Example-6"><a class="docs-heading-anchor" href="#Stage-2:-against-the-batch-means-of-Example-6">Stage 2: against the batch means of Example 6</a><a id="Stage-2:-against-the-batch-means-of-Example-6-1"></a><a class="docs-heading-anchor-permalink" href="#Stage-2:-against-the-batch-means-of-Example-6" title="Permalink"></a></h2><p>Every row of the newest record of Example 6 for the system, with <span>$Z$</span> against <span>$\sigma^2_{\mathrm{cert}}$</span> and <span>$Z_E$</span> against <span>$E_M$</span>, both in units of <span>$\sigma^2_{\mathrm{cert}}(2/S)^{1/2}$</span>.</p><pre><code class="language-julia hljs">const ZCOLS = [&quot;system&quot;, &quot;arith&quot;, &quot;logsm&quot;, &quot;seed&quot;, &quot;M&quot;, &quot;S&quot;, &quot;est_muN&quot;, &quot;expected&quot;, &quot;sd_pred&quot;,
+               &quot;Z_vs_cert&quot;, &quot;Z_vs_expected&quot;, &quot;batch_record&quot;]
+
+function against_batch_means(name, p, zfile)
+    batch = try latest_record(OUT, &quot;example6.batch_means&quot;; host = SRCHOST) catch; nothing end
+    batch === nothing &amp;&amp; return println(&quot;     no record of example6 in $OUT&quot;)
+    σ2 = Float64(p.σ2cert)
+    for d in last(read_record(batch))
+        d[&quot;system&quot;] == name || continue
+        i = findfirst(r -&gt; string(r.M) == d[&quot;M&quot;], p.rows)
+        i === nothing &amp;&amp; continue
+        S = parse(Int, d[&quot;S&quot;])
+        est = parse(Float64, d[&quot;est_muN&quot;])
+        sd = σ2 * sqrt(2 / S)
+        Zc, Ze = (est - σ2) / sd, (est - p.rows[i].E) / sd
+        @printf(&quot;     %-8s seed %-9s M = %7s  S = %10d  est %.6f  Z vs cert %+8.2f  Z vs expected %+8.2f\n&quot;,
+                d[&quot;arith&quot;], d[&quot;seed&quot;], d[&quot;M&quot;], S, est, Zc, Ze)
+        append_record(zfile, Any[name, d[&quot;arith&quot;], d[&quot;logsm&quot;], d[&quot;seed&quot;], d[&quot;M&quot;], S, est, p.rows[i].E,
+                                 sd, Zc, Ze, basename(batch)])
+    end
+end
+
+if VERIFY</code></pre><h2 id="Re-certify"><a class="docs-heading-anchor" href="#Re-certify">Re-certify</a><a id="Re-certify-1"></a><a class="docs-heading-anchor-permalink" href="#Re-certify" title="Permalink"></a></h2><p>Every system of <code>RECORD</code> is computed again at its own <span>$N$</span>; every <span>$E_M$</span> must equal the recorded one.</p><pre><code class="language-julia hljs">    file = ENV[&quot;RECORD&quot;]
+    recrows = last(read_record(file))
+    bad = let bad = 0
+        for (name, N) in unique((d[&quot;system&quot;], d[&quot;N&quot;]) for d in recrows)
+            mine = filter(d -&gt; (d[&quot;system&quot;], d[&quot;N&quot;]) == (name, N), recrows)
+            p = predict(name, parse(Int, N), [parse(Int, d[&quot;M&quot;]) for d in mine])
+            for (d, r) in zip(mine, p.rows)
+                ok = string(r.E) == d[&quot;expected&quot;]
+                ok || @printf(&quot;     M = %d: DIFFERS from the record (%s against %s)\n&quot;, r.M, string(r.E), d[&quot;expected&quot;])
+                bad += !ok
+            end
+        end
+        bad
+    end
+    @printf(&quot;# %d rows re-computed, %d differ\n&quot;, length(recrows), bad)
+    bad == 0 || error(&quot;$bad rows of $file do not reproduce&quot;)
+else
+    record = joinpath(OUT, &quot;$SCRIPT.correlation_bias.$COMMIT.$HOST.tsv&quot;)
+    zfile = joinpath(OUT, &quot;$SCRIPT.batch_vs_expected.$COMMIT.$HOST.tsv&quot;)
+    header = run_header(DiffusionExperiments, SCRIPT; prec = PREC, kmax = KMAX, srchost = SRCHOST)
+    created = open_record(record, header, COLS)
+    open_record(zfile, header, ZCOLS)
+    done = recorded_keys(record, &quot;system&quot;, &quot;N&quot;)
+    @printf(&quot;# %s %s, %d rows already on record\n&quot;, created ? &quot;started&quot; : &quot;continuing&quot;,
+            basename(record), length(done))
+    for (name, N) in SYSTEMS
+        (name, string(N)) ∈ done &amp;&amp; continue
+        p = predict(name, N, MLIST)
+        for r in p.rows
+            append_record(record, Any[name, N, PREC, length(p.C), Float64(p.μ), Float64(p.C[1]),
+                                      Float64(p.σ2rec), Float64(p.σ2cert), r.M, r.E, r.bias,
+                                      round(p.t; digits = 1), basename(p.sys.files[1])])
+        end
+        against_batch_means(name, p, zfile)
+    end
+    @printf(&quot;# wrote %s and %s\n&quot;, record, zfile)
+end</code></pre><hr/><p><em>This page was generated using <a href="https://github.com/fredrikekre/Literate.jl">Literate.jl</a>.</em></p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../example6/">« Example 6: batch means against the certified values</a><a class="docs-footer-nextpage" href="../example8/">Example 8: the cycles of the floating-point orbits of Lanford&#39;s map »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Friday 20 November 2026 06:30">Friday 20 November 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
