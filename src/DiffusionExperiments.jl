@@ -6,7 +6,6 @@ using IntervalArithmetic: mid, radius, mag
 using BallArithmetic: BallArithmetic, BallMatrix
 using RigorousInvariantMeasures
 using ArbNumerics: ArbNumerics, ArbReal, ArbComplex, setworkingprecision
-using Printf
 using FFTW   # activates the FFTWExt extension of RigorousInvariantMeasures (FourierAdjoint assembly)
 const RIM = RigorousInvariantMeasures
 
@@ -15,7 +14,6 @@ const RIM = RigorousInvariantMeasures
 # aliasing bound of the Fourier matrix of an analytic circle map. The operator, its
 # Bernstein geometry and the verified SVD come from RigorousInvariantMeasures and
 # BallArithmetic.
-include("Records.jl")
 include("ChebyshevPoisson.jl")
 include("FourierTheorem.jl")
 include("FourierNoise.jl")

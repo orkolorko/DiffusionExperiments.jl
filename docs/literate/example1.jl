@@ -23,6 +23,7 @@
 #   own parameters and compares the enclosure with the recorded one.
 
 using DiffusionExperiments
+using CertifiedRecords
 using RigorousInvariantMeasures: mod1_dynamic
 using IntervalArithmetic: interval, inf, sup, mid
 using GenericFFT, GenericSchur, FFTW, Symbolics
@@ -124,9 +125,6 @@ if VERIFY
     #
     # Every row of `RECORD` is evaluated again at its own `N` and observable; the
     # recomputed enclosure must lie inside the recorded one.
-    ## an endpoint is written as the shortest decimal that gives it back at its own
-    ## precision, which the record carries, so it is read at that precision
-    exact(t, bits) = setprecision(() -> parse(BigFloat, t), BigFloat, parse(Int, bits))
     file = ENV["RECORD"]
     rows = last(read_record(file))
     bad = let bad = 0
@@ -134,7 +132,8 @@ if VERIFY
             obs, N = Symbol(row["obs"]), parse(Int, row["N"])
             r, enc, _ = certify_row(obs, N, chebyshev_operator(DBIG, RHO, N))
             report(obs, N, r, enc)
-            lo, hi = exact(row["sigma2_lo"], row["lo_bits"]), exact(row["sigma2_hi"], row["hi_bits"])
+            lo = read_endpoint(row["sigma2_lo"], row["lo_bits"])
+            hi = read_endpoint(row["sigma2_hi"], row["hi_bits"])
             ok = lo <= inf(enc) && sup(enc) <= hi
             @printf("     recorded enclosure %s (lo: %.3e, hi: %.3e)\n", ok ? "contains the recomputed one" : "DOES NOT contain it", Float64(inf(enc) - lo), Float64(hi - sup(enc)))
             bad += !ok
@@ -145,14 +144,13 @@ if VERIFY
     bad == 0 || error("$bad rows of $file do not re-certify")
 else
     record = joinpath(OUT, "$SCRIPT.lanford.$COMMIT.$HOST.tsv")
-    created = open_record(record, run_header(SCRIPT; r = R0, rho = RHO, K = KCERT, prec = PREC,
+    created = open_record(record, run_header(DiffusionExperiments, SCRIPT; r = R0, rho = RHO, K = KCERT, prec = PREC,
                                              R_s = fmt_upper(CERT.Rs)), COLS)
-    done = created ? Set{Tuple{Symbol,Int}}() :
-           Set((Symbol(d["obs"]), parse(Int, d["N"])) for d in last(read_record(record)))
+    done = recorded_keys(record, "obs", "N")
     @printf("# %s %s, %d rows already on record\n", created ? "started" : "continuing",
             basename(record), length(done))
     for N in NLIST
-        todo = [o for o in OBS if (o, N) ∉ done]
+        todo = [o for o in OBS if (string(o), string(N)) ∉ done]
         isempty(todo) && continue
         ta = @elapsed QL = N == KCERT ? QK : chebyshev_operator(DBIG, RHO, N)
         for obs in todo
@@ -160,8 +158,9 @@ else
             report(obs, N, r, enc)
             append_record(record, Any[obs, N, PREC, R0, G.R, G.W, RHO, KCERT, CERT.Rs, r.RN,
                                       r.Rbar, r.δN, r.εN, r.dN, r.hρ, r.rnorm, r.EP, r.EIII,
-                                      r.E2, r.Eμ, r.total, string(inf(enc)), string(sup(enc)),
-                                      precision(inf(enc)), precision(sup(enc)),
+                                      r.E2, r.Eμ, r.total, write_endpoint(inf(enc))[1],
+                                      write_endpoint(sup(enc))[1], precision(inf(enc)),
+                                      precision(sup(enc)),
                                       round(ta; digits = 1), round(tb; digits = 1)])
             # the coefficients of h_N and u~ at the largest N, for the figure; midpoints only
             if N == maximum(NLIST)
