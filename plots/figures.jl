@@ -112,3 +112,24 @@ for (p, (name, lab)) in enumerate(hsys)
 end
 save(joinpath(OUT, "birkhoff_histograms.pdf"), fig)
 println("wrote ", joinpath(OUT, "birkhoff_histograms.pdf"))
+
+# --- Appendix app:adapted: B/(1 - A) against the target A* -------------------------
+# From the newest record of docs/literate/adapted_norms.jl: for each m, the certified upper
+# bound on B/(1 - A) at each target, and the target at which it is least, marked.
+scan = rows("adapted_norms.scan")
+fig = Figure(size = (430, 300))
+ax = Axis(fig[1, 1]; xlabel = "A*", ylabel = "log₁₀ of B/(1 − A)", xgridvisible = false,
+          ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
+for (i, m) in enumerate(sort(unique(parse.(Int, getindex.(scan, "m")))))
+    sm = filter(d -> parse(Int, d["m"]) == m, scan)
+    At = [parse(Float64, d["A_target"]) for d in sm]
+    y = [log10b(d["ratio_upper"]) for d in sm]
+    o = sortperm(At)
+    lines!(ax, At[o], y[o]; color = C[i], linewidth = 2, label = "m = $m")
+    k = argmin(y)
+    scatter!(ax, [At[k]], [y[k]]; color = C[i], marker = MK[i], markersize = 9,
+             strokecolor = :white, strokewidth = 1.5, label = "m = $m")
+end
+axislegend(ax; position = :lt, merge = true, framevisible = false, labelsize = 10)
+save(joinpath(OUT, "adapted_norm_scan.pdf"), fig)
+println("wrote ", joinpath(OUT, "adapted_norm_scan.pdf"))

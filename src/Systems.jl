@@ -3,7 +3,8 @@
 # unimodal maps T_{alpha,beta} of PlateauExperiment with Gaussian noise. Lanford's map,
 # with and without noise, is in ChebyshevPoisson.jl and FourierNoise.jl.
 
-export doubling_map, doubling_strip, doubling_constants, unimodal_noise_matrix,
+export doubling_map, doubling_strip, doubling_constants, doubling_dfly_at,
+       doubling_coefficient_matrix, unimodal_noise_matrix,
        deterministic_matrix
 
 """
@@ -41,6 +42,36 @@ function doubling_constants(m::Integer; T = BigFloat)
     A, B = c
     Mw = sqrt(interval(T, 2) / (2 - interval(T, π) / 5))
     return A, B, Mw, copy(strong_kind(c).a)
+end
+
+@doc raw"""
+    doubling_coefficient_matrix(m) -> Matrix{Float64}
+
+Upper bounds ``c_{j,i}``, ``0 \le i \le j \le m``, with
+``\|(Lf)^{(j)}\|_{L^1} \le \sum_i c_{j,i}\|f^{(i)}\|_{L^1}`` for the perturbed doubling map:
+`dfly_coefficient_matrix` of the Symbolics extension of RigorousInvariantMeasures, whose
+docstring has the statement and the proof; `C[j+1, i+1]` is ``c_{j,i}``.
+Needs `Symbolics` loaded.
+"""
+function doubling_coefficient_matrix(m::Integer)
+    ext = Base.get_extension(RigorousInvariantMeasures, :SymbolicsExt)
+    ext === nothing && throw(ArgumentError("doubling_coefficient_matrix needs Symbolics loaded"))
+    return ext.dfly_coefficient_matrix(mod1_dynamic(doubling_map), Int(m))
+end
+
+@doc raw"""
+    doubling_dfly_at(m, A_target; T = BigFloat) -> (A, B, a, ratio)
+
+The certified pair of the perturbed doubling map in the seminorm whose weights `a` are
+chosen for the target ``A^* = `` `A_target` (`dfly(W{m,1}, L1, D; A_target)`), and an upper
+bound `ratio` on ``B/(1 - A)``, evaluated in interval arithmetic of type `T` from the
+certified `A` and `B`; ``B/(1-A)`` bounds ``V(h)`` (Lemma `lem:h-bound`).
+"""
+function doubling_dfly_at(m::Integer, A_target::Real; T = BigFloat)
+    c = dfly(W{m,1}, L1, mod1_dynamic(doubling_map); A_target = A_target)
+    A, B = c
+    ratio = sup(interval(T, B) / (1 - interval(T, A)))
+    return A, B, copy(strong_kind(c).a), ratio
 end
 
 @doc raw"""
