@@ -65,6 +65,9 @@ const T = BigFloat
 
 const CONSTS = Dict(m => doubling_constants(m; T = T) for m in MLIST)
 const MW = sup(CONSTS[first(MLIST)][3])
+## the coefficient matrices c_{j,i}, from which the evaluator also bounds ||h||_s and
+## ||phi h||_s directly
+const CMAT = Dict(m => doubling_coefficient_matrix(m) for m in MLIST)
 for m in MLIST
     A, B, _, a = CONSTS[m]
     @printf("#   m = %d: A <= %.10g, B <= %.10g, weights a = %s, ||M_phi||_s <= %s\n", m, A, B,
@@ -78,7 +81,7 @@ end
 # one row per ``(m, N)``, with the enclosure ``[\hat\sigma^2_N - E, \hat\sigma^2_N + E]``
 # written in full. ``D_N`` must be positive, and its lower endpoint is recorded.
 
-const COLS = ["m", "N", "prec", "oversample", "A", "B", "weights", "M_phi", "M_w", "R_N", "K_N", "delta_N", "D_N_lo",
+const COLS = ["m", "N", "prec", "oversample", "A", "B", "weights", "M_phi", "h_s", "phi_h_s", "M_w", "R_N", "K_N", "delta_N", "D_N_lo",
               "R_s", "eps_N", "d_N", "r_tilde", "E_P", "E_2", "E_mu", "bound", "sigma2_lo",
               "sigma2_hi", "lo_bits", "hi_bits", "t_matrix", "t_bound"]
 
@@ -86,7 +89,7 @@ matrix(N) = circle_map_matrix(doubling_map, doubling_strip, N; N = OVERSAMPLE * 
 
 function certify_row(m, Q)
     A, B, _, a = CONSTS[m]
-    tb = @elapsed r = theorem_bound_fourier_sobolev(Q, A, B, MW, a)
+    tb = @elapsed r = theorem_bound_fourier_sobolev(Q, A, B, MW, a; C = CMAT[m])
     σ = real(r.σ2)
     enc = σ + interval(T, -sup(r.total), sup(r.total))
     return r, enc, tb
@@ -152,7 +155,7 @@ else
             r, enc, tb = row
             report(m, N, r, enc)
             A, B, _, a = CONSTS[m]
-            append_record(record, Any[m, N, PREC, OVERSAMPLE, A, B, join(string.(a), ","), r.Mφ, Upper(MW), r.RN, r.KN, r.δN,
+            append_record(record, Any[m, N, PREC, OVERSAMPLE, A, B, join(string.(a), ","), r.Mφ, r.hs, r.φhs, Upper(MW), r.RN, r.KN, r.δN,
                                       string(Float64(inf(r.DN), RoundDown)), r.Rs, r.εN, r.dN,
                                       r.rnorm, r.EP, r.E2, r.Eμ, r.total,
                                       write_endpoint(inf(enc))[1], write_endpoint(sup(enc))[1],

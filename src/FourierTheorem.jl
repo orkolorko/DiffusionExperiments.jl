@@ -73,12 +73,12 @@ function _fourier_discrete(Q::AbstractMatrix{CI{T}}) where {T}
 end
 
 # The bound of Theorem 4.3 from the discrete part d and the operator constants:
-# K_N, delta_N, R_s, ||h||_s, ||M_phi||_s.
-function _fourier_total(d, ::Type{T}, KN, δN, Rs, hs, Mφ) where {T}
+# K_N, delta_N, R_s, ||h||_s, ||M_phi||_s; or, with the keywords, the bounds on ||phi h||_s
+# and ||phi^ h||_s themselves, phi^ = phi - mu.
+function _fourier_total(d, ::Type{T}, KN, δN, Rs, hs, Mφ;
+                        φhs = Mφ * hs, φhats = (Mφ + interval(T, 1)) * hs) where {T}
     φw = sqrt(interval(T, 1) / 2)
     φinf = interval(T, 1)
-    φhs = Mφ * hs
-    φhats = (Mφ + φinf) * hs
     dN = d.Rbar * (δN * hs + d.εN)
     cN = φw * dN
     ΔN = KN * φhs + φinf * dN + cN * (d.hNw + dN) + d.μabs * dN
@@ -123,7 +123,7 @@ function theorem_bound_fourier_noise(Q::AbstractMatrix{CI{T}}, ξ::Real, ηs, Mw
 end
 
 @doc raw"""
-    theorem_bound_fourier_sobolev(Q, A, B, Mw, a) -> NamedTuple
+    theorem_bound_fourier_sobolev(Q, A, B, Mw, a; C = nothing) -> NamedTuple
 
 Theorem 4.3 for ``φ = \cos 2πx`` with the Fourier scheme, case (i), ``\mathcal B_s = W^{m,1}``,
 ``m = `` `length(a)`, with the weighted seminorm ``V(f) = \sum_{j=1}^m a_j\|f^{(j)}\|_{L^1}``,
@@ -143,9 +143,21 @@ holds per unit of ``V``.  Then ``\|h\|_s \le 2B/(1 - A) + 1`` (Lemma 2.8),
 when every ``a_i > 0``).  For ``a = (0, …, 0, 1)`` this is
 ``\max\{1 + (2π)^m, (1 + 2π)^m - (2π)^m\}``.  All of it in interval arithmetic of type `T`
 from the exact `Float64` weights.
+
+With `C` the coefficient matrix of the map (`doubling_coefficient_matrix(m)`, upper bounds
+``c_{j,i}`` with ``\|(Lf)^{(j)}\|_{L^1} \le \sum_i c_{j,i}\|f^{(i)}\|_{L^1}``), the norms
+of ``h`` are also bounded directly.  From ``h = Lh`` and ``\|h\|_{L^1} = 1``,
+``(1 - c_{j,j})\|h^{(j)}\|_{L^1} \le \sum_{i<j}c_{j,i}\|h^{(i)}\|_{L^1}``, so
+``\|h^{(j)}\|_{L^1} \le x_j`` with ``x_0 = 1``, ``x_j = \sum_{i<j}c_{j,i}x_i/(1 - c_{j,j})``;
+``\|h\|_{L^2} \le \|h\|_\infty \le 1 + x_1``.  Then
+``\|h\|_s \le 1 + x_1 + \sum_ja_jx_j`` and, by the Leibniz rule,
+``\|φh\|_s \le 1 + x_1 + \sum_ja_j\sum_{i\le j}\binom ji(2π)^{j-i}x_i``, and
+``\|\hatφh\|_s \le \|φh\|_s + \|h\|_s`` since ``|μ| \le \|φ\|_\infty = 1``; each is used
+where it is smaller than the bound through ``(A, B)`` and ``\|M_φ\|_s``.  The matrix must be
+the one of the map whose operator `Q` discretises; nothing here checks that.
 """
 function theorem_bound_fourier_sobolev(Q::AbstractMatrix{CI{T}}, A::Real, B::Real, Mw::Real,
-                                       a::AbstractVector{<:Real}) where {T}
+                                       a::AbstractVector{<:Real}; C = nothing) where {T}
     m = length(a)
     m >= 1 || throw(ArgumentError("need at least one weight"))
     a[end] == 1 || throw(ArgumentError("the top weight a_m must be 1, got $(a[end])"))
@@ -163,10 +175,28 @@ function theorem_bound_fourier_sobolev(Q::AbstractMatrix{CI{T}}, A::Real, B::Rea
     Rs = ((1 - Ai + Bi) * d.Rbar * max(1 - Ai, δN) / DN + 1) / (1 - Ai)
     hs = 2Bi / (1 - Ai) + 1
     Mφ = multiplication_bound_sobolev(a, T)
-    t = _fourier_total(d, T, KN, δN, Rs, hs, Mφ)
+    φhs = Mφ * hs
+    φhats = (Mφ + 1) * hs
+    if C !== nothing
+        size(C, 1) >= m + 1 || throw(ArgumentError("C must have rows j = 0, …, $m"))
+        x = Vector{Interval{T}}(undef, m + 1)
+        x[1] = interval(T, 1)
+        for j in 1:m
+            cjj = interval(T, C[j+1, j+1])
+            sup(cjj) < 1 || error("c_{$j,$j} = $(C[j+1, j+1]) is not below 1")
+            x[j+1] = sum(interval(T, C[j+1, i+1]) * x[i+1] for i in 0:j-1) / (1 - cjj)
+        end
+        twoπ = 2 * interval(T, π)
+        hL2 = 1 + x[2]
+        hs = min(hs, hL2 + sum(interval(T, a[j]) * x[j+1] for j in 1:m))
+        φhs = min(φhs, hL2 + sum(interval(T, a[j]) * binomial(big(j), big(i)) * twoπ^(j - i) * x[i+1]
+                                 for j in 1:m for i in 0:j))
+        φhats = min(φhats, φhs + hs)
+    end
+    t = _fourier_total(d, T, KN, δN, Rs, hs, Mφ; φhs = φhs, φhats = φhats)
     return (N = N, σ2 = d.σ2, RN = d.RN, minv = d.minv, Δ = d.Δ, εN = d.εN, rnorm = d.rnorm,
             μN = d.μN, hN = d.hN, ut = d.ut, KN = KN, δN = δN, DN = DN, Rs = Rs, hs = hs, Mφ = Mφ,
-            dN = t.dN, EP = t.EP, E2 = t.E2, Eμ = t.Eμ, total = t.total)
+            φhs = φhs, φhats = φhats, dN = t.dN, EP = t.EP, E2 = t.E2, Eμ = t.Eμ, total = t.total)
 end
 
 @doc raw"""
