@@ -24,20 +24,23 @@ doubling_map(y) = 2 * y + interval(1) / 10 * Base.sinpi(2 * y)
 doubling_strip(s::Interval{T}) where {T} = 2 * s + sinh(2 * interval(T, π) * s) / 10
 
 @doc raw"""
-    doubling_constants(m; T = BigFloat) -> (A, B, Mw)
+    doubling_constants(m; T = BigFloat) -> (A, B, Mw, a)
 
 The constants of the perturbed doubling map in ``W^{m,1}``, Section 5.2: `A`, `B` of
-``V(Lf) \le AV(f) + B\|f\|_{L^1}`` from `dfly(W{m,1}, L1, D)` of RigorousInvariantMeasures,
-for `D` the map as a piecewise monotone map of ``[0,1]``; and the interval
+``V(Lf) \le AV(f) + B\|f\|_{L^1}`` with ``V(f) = \sum_{j=1}^m a_j\|f^{(j)}\|_{L^1}``,
+``a_m = 1``, from `dfly(W{m,1}, L1, D)` of RigorousInvariantMeasures, for `D` the map as a
+piecewise monotone map of ``[0,1]`` with full branches; the weights `a` are the ones `dfly`
+chose (`Float64`, a free choice) and `A`, `B` are certified for them.  And the interval
 ``M_w = (2/(2 - π/5))^{1/2} \ge \|L\|_{L^2\to L^2}``, from
 ``M_w^2 \le \sup_y\sum_jτ_j'(y) \le 2/(2 - 0.2π)`` by Cauchy–Schwarz over the two inverse
 branches ``τ_j``.
 """
 function doubling_constants(m::Integer; T = BigFloat)
     D = mod1_dynamic(doubling_map)
-    A, B = dfly(W{m,1}, L1, D)
+    c = dfly(W{m,1}, L1, D)
+    A, B = c
     Mw = sqrt(interval(T, 2) / (2 - interval(T, π) / 5))
-    return A, B, Mw
+    return A, B, Mw, copy(strong_kind(c).a)
 end
 
 @doc raw"""

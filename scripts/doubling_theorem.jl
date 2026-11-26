@@ -36,7 +36,9 @@ Tmap(y) = 2 * y + interval(1) / 10 * Base.sinpi(2 * y)
 ψ(s) = 2 * s + sinh(2 * interval(T, π) * s) / 10
 
 D = mod1_dynamic(Tmap)
-A, B = dfly(W{SOBOLEV,1}, L1, D)
+c = dfly(W{SOBOLEV,1}, L1, D)
+A, B = c
+a = copy(strong_kind(c).a)   # the weights of the seminorm V in which A, B hold
 Mw = sqrt(interval(T, 2) / (2 - interval(T, π) / 5))
 say(@sprintf("host %s, %d bits; T(y) = 2y + sin(2 pi y)/10, W^{%d,1}: A = %.10g, B = %.10g, M_w <= %.10g; %d samples per frequency",
              HOST, PREC, SOBOLEV, A, B, Float64(up(Mw)), OVERSAMPLE))
@@ -51,7 +53,7 @@ open(io -> println(io, join(cols, '\t')), tsv, "w")
 local last
 for N in NLIST
     tm = @elapsed Q = DE.circle_map_matrix(Tmap, ψ, N; N = OVERSAMPLE * N, T = T)
-    tb = @elapsed r = DE.theorem_bound_fourier_sobolev(Q, A, B, Float64(up(Mw)); m = SOBOLEV)
+    tb = @elapsed r = DE.theorem_bound_fourier_sobolev(Q, A, B, Float64(up(Mw)), a)
     global last = r
     σ = real(r.σ2)
     say(@sprintf("N = %3d: sigma^2 = %s", N, string(Float64(mid(σ)))))

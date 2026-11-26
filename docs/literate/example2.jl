@@ -9,7 +9,8 @@
 #
 # The work is in functions of the package, each documented where it lives:
 #
-# - `doubling_constants`: ``A``, ``B`` of the Lasota–Yorke inequality in ``W^{m,1}`` and ``M_w``;
+# - `doubling_constants`: ``A``, ``B`` of the Lasota–Yorke inequality in ``W^{m,1}``, for the
+#   seminorm ``V(f) = \sum_j a_j\|f^{(j)}\|_{L^1}`` whose weights ``a`` it also returns, and ``M_w``;
 # - `circle_map_matrix`: the enclosed Galerkin matrix from ``8N`` samples, with the aliasing
 #   of each row bounded on the strip where ``|\operatorname{Im}T| \le \psi(s)``
 #   (`doubling_map`, `doubling_strip`);
@@ -57,15 +58,17 @@ const T = BigFloat
 
 # ## Stage 1: the constants of the map
 #
-# For each ``m``, ``V(Lf) \le AV(f) + B\|f\|_{L^1}`` in ``W^{m,1}``, from the map as a
-# piecewise monotone map of ``[0,1]``; and ``M_w \ge \|L\|_{L^2\to L^2}``, which does not
+# For each ``m``, ``V(Lf) \le AV(f) + B\|f\|_{L^1}`` in ``W^{m,1}`` with
+# ``V(f) = \sum_{j=1}^m a_j\|f^{(j)}\|_{L^1}``, ``a_m = 1``, from the map as a piecewise monotone
+# map of ``[0,1]``, and the bound on ``\|M_\varphi\|_s`` in that seminorm; and ``M_w \ge \|L\|_{L^2\to L^2}``, which does not
 # depend on ``m``. ``M_w`` enters the evaluator as the upper endpoint of its enclosure.
 
 const CONSTS = Dict(m => doubling_constants(m; T = T) for m in MLIST)
-const MW = sup(last(CONSTS[first(MLIST)]))
+const MW = sup(CONSTS[first(MLIST)][3])
 for m in MLIST
-    A, B, _ = CONSTS[m]
-    @printf("#   m = %d: A <= %.10g, B <= %.10g\n", m, A, B)
+    A, B, _, a = CONSTS[m]
+    @printf("#   m = %d: A <= %.10g, B <= %.10g, weights a = %s, ||M_phi||_s <= %s\n", m, A, B,
+            join(string.(a), ", "), fmt_upper(multiplication_bound_sobolev(a, T)))
 end
 @printf("#   M_w <= %s; %d samples per frequency\n", fmt_upper(Upper(MW)), OVERSAMPLE)
 
@@ -75,15 +78,15 @@ end
 # one row per ``(m, N)``, with the enclosure ``[\hat\sigma^2_N - E, \hat\sigma^2_N + E]``
 # written in full. ``D_N`` must be positive, and its lower endpoint is recorded.
 
-const COLS = ["m", "N", "prec", "oversample", "A", "B", "M_w", "R_N", "K_N", "delta_N", "D_N_lo",
+const COLS = ["m", "N", "prec", "oversample", "A", "B", "weights", "M_phi", "M_w", "R_N", "K_N", "delta_N", "D_N_lo",
               "R_s", "eps_N", "d_N", "r_tilde", "E_P", "E_2", "E_mu", "bound", "sigma2_lo",
               "sigma2_hi", "lo_bits", "hi_bits", "t_matrix", "t_bound"]
 
 matrix(N) = circle_map_matrix(doubling_map, doubling_strip, N; N = OVERSAMPLE * N, T = T)
 
 function certify_row(m, Q)
-    A, B, _ = CONSTS[m]
-    tb = @elapsed r = theorem_bound_fourier_sobolev(Q, A, B, MW; m = m)
+    A, B, _, a = CONSTS[m]
+    tb = @elapsed r = theorem_bound_fourier_sobolev(Q, A, B, MW, a)
     σ = real(r.σ2)
     enc = σ + interval(T, -sup(r.total), sup(r.total))
     return r, enc, tb
@@ -139,8 +142,8 @@ else
         for m in todo
             r, enc, tb = certify_row(m, Q)
             report(m, N, r, enc)
-            A, B, _ = CONSTS[m]
-            append_record(record, Any[m, N, PREC, OVERSAMPLE, A, B, Upper(MW), r.RN, r.KN, r.δN,
+            A, B, _, a = CONSTS[m]
+            append_record(record, Any[m, N, PREC, OVERSAMPLE, A, B, join(string.(a), ","), r.Mφ, Upper(MW), r.RN, r.KN, r.δN,
                                       string(Float64(inf(r.DN), RoundDown)), r.Rs, r.εN, r.dN,
                                       r.rnorm, r.EP, r.E2, r.Eμ, r.total,
                                       write_endpoint(inf(enc))[1], write_endpoint(sup(enc))[1],

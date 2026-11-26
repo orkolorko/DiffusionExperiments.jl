@@ -4,11 +4,11 @@
 # noise, exact entries), from AnalyticCircleMap.jl, or from PlateauExperiment.
 #
 #   case (ii), A_eta:   theorem_bound_fourier_noise(Q, xi, etas, Mw)
-#   case (i),  W^{3,1}: theorem_bound_fourier_sobolev(Q, A, B, Mw)
+#   case (i),  W^{m,1}: theorem_bound_fourier_sobolev(Q, A, B, Mw, a)
 #
 # Both share _fourier_discrete, which computes everything that lives in U_N.
 
-export theorem_bound_fourier_noise, theorem_bound_fourier_sobolev
+export theorem_bound_fourier_noise, theorem_bound_fourier_sobolev, multiplication_bound_sobolev
 
 const CI{T} = Complex{Interval{T}}
 
@@ -123,21 +123,33 @@ function theorem_bound_fourier_noise(Q::AbstractMatrix{CI{T}}, ξ::Real, ηs, Mw
 end
 
 @doc raw"""
-    theorem_bound_fourier_sobolev(Q, A, B, Mw; m = 3) -> NamedTuple
+    theorem_bound_fourier_sobolev(Q, A, B, Mw, a) -> NamedTuple
 
-Theorem 4.3 for ``φ = \cos 2πx`` with the Fourier scheme, case (i), ``\mathcal B_s = W^{m,1}``
-with ``V(f) = \|f^{(m)}\|_{L^1}`` and ``\|f\|_s = \|f\|_{L^2} + V(f)``, so ``S_1 = S_2 = 1``
-(Section `subsec:doubling`). `A`, `B` are the constants of ``V(Lf) \le AV(f) + B\|f\|_{L^1}``,
-``A < 1``; `Mw` bounds ``\|L\|_{L^2\to L^2}``. Then ``\|h\|_s \le 2B/(1 - A) + 1`` (Lemma 2.8),
-``\|L\|_{s\to s} \le \max\{A, M_w + B\}``, ``K_N = (2/(2m-1))^{1/2}(2π)^{-m}N^{-(m-1/2)}``
-(Lemma `lem:KN-sobolev`), ``δ_N \le K_N(\|L\|_{s\to s} + M_w)`` (Lemma `lem:deltaN`), ``R_s``
-from Proposition B.1, and, by the Leibniz rule with ``\|f^{(r)}\|_{L^1} \le V(f)`` for
-``1 \le r < m``, ``\|M_φ\|_s \le \max\{1 + (2π)^m, (1 + 2π)^m - (2π)^m\}`` (``1 + 8π^3`` for
-``m = 3``).
+Theorem 4.3 for ``φ = \cos 2πx`` with the Fourier scheme, case (i), ``\mathcal B_s = W^{m,1}``,
+``m = `` `length(a)`, with the weighted seminorm ``V(f) = \sum_{j=1}^m a_j\|f^{(j)}\|_{L^1}``,
+``a_m = 1``, ``a_j \ge 0``, and ``\|f\|_s = \|f\|_{L^2} + V(f)`` (Section `subsec:doubling`).
+`A`, `B` are the constants of ``V(Lf) \le AV(f) + B\|f\|_{L^1}`` in that seminorm, ``A < 1``,
+as `doubling_constants` returns them with their weights; `Mw` bounds ``\|L\|_{L^2\to L^2}``.
+
+Since ``\|f^{(r)}\|_{L^1} \le \|f^{(m)}\|_{L^1} \le V(f)`` for ``1 \le r \le m`` on the circle,
+``S_1 = S_2 = 1`` and ``K_N = (2/(2m-1))^{1/2}(2π)^{-m}N^{-(m-1/2)}`` (Lemma `lem:KN-sobolev`)
+holds per unit of ``V``.  Then ``\|h\|_s \le 2B/(1 - A) + 1`` (Lemma 2.8),
+``\|L\|_{s\to s} \le \max\{A, M_w + B\}``, ``δ_N \le K_N(\|L\|_{s\to s} + M_w)`` (Lemma
+`lem:deltaN`), ``R_s`` from Proposition B.1.  For ``\|M_φ\|_s``, the Leibniz rule with
+``\|φ^{(r)}\|_\infty = (2π)^r`` gives ``V(φf) \le c_0\|f\|_{L^1} + \sum_{i=1}^m c_i\|f^{(i)}\|_{L^1}``,
+``c_i = \sum_{j=\max(i,1)}^m a_j\binom ji(2π)^{j-i}``, and ``\|φf\|_{L^2} \le \|f\|_{L^2}``, so
+``\|M_φ\|_s \le \max\{1 + c_0, C\}`` with ``C`` the smaller of ``\sum_{i\ge1}c_i`` (from
+``\|f^{(i)}\|_{L^1} \le V(f)``) and ``\max_{i\ge1}c_i/a_i`` (from ``a_i\|f^{(i)}\|_{L^1} \le V(f)``,
+when every ``a_i > 0``).  For ``a = (0, …, 0, 1)`` this is
+``\max\{1 + (2π)^m, (1 + 2π)^m - (2π)^m\}``.  All of it in interval arithmetic of type `T`
+from the exact `Float64` weights.
 """
-function theorem_bound_fourier_sobolev(Q::AbstractMatrix{CI{T}}, A::Real, B::Real, Mw::Real;
-                                       m::Integer = 3) where {T}
-    m >= 1 || throw(ArgumentError("need m >= 1"))
+function theorem_bound_fourier_sobolev(Q::AbstractMatrix{CI{T}}, A::Real, B::Real, Mw::Real,
+                                       a::AbstractVector{<:Real}) where {T}
+    m = length(a)
+    m >= 1 || throw(ArgumentError("need at least one weight"))
+    a[end] == 1 || throw(ArgumentError("the top weight a_m must be 1, got $(a[end])"))
+    all(>=(0), a) || throw(ArgumentError("the weights must be nonnegative, got $a"))
     d = _fourier_discrete(Q)
     N = d.N
     Ai, Bi, Mwi = interval(T, A), interval(T, B), interval(T, Mw)
@@ -150,9 +162,29 @@ function theorem_bound_fourier_sobolev(Q::AbstractMatrix{CI{T}}, A::Real, B::Rea
     sup(-DN) < 0 || error("D_N not positive at N = $N")
     Rs = ((1 - Ai + Bi) * d.Rbar * max(1 - Ai, δN) / DN + 1) / (1 - Ai)
     hs = 2Bi / (1 - Ai) + 1
-    Mφ = max(1 + (2π_)^m, (1 + 2π_)^m - (2π_)^m)
+    Mφ = multiplication_bound_sobolev(a, T)
     t = _fourier_total(d, T, KN, δN, Rs, hs, Mφ)
     return (N = N, σ2 = d.σ2, RN = d.RN, minv = d.minv, Δ = d.Δ, εN = d.εN, rnorm = d.rnorm,
-            μN = d.μN, hN = d.hN, ut = d.ut, KN = KN, δN = δN, DN = DN, Rs = Rs, hs = hs,
+            μN = d.μN, hN = d.hN, ut = d.ut, KN = KN, δN = δN, DN = DN, Rs = Rs, hs = hs, Mφ = Mφ,
             dN = t.dN, EP = t.EP, E2 = t.E2, Eμ = t.Eμ, total = t.total)
+end
+
+@doc raw"""
+    multiplication_bound_sobolev(a, T = BigFloat) -> Interval{T}
+
+The bound ``\max\{1 + c_0, C\}`` on ``\|M_φ\|_s`` for ``φ = \cos 2πx`` in the weighted
+seminorm of the weights `a` of [`theorem_bound_fourier_sobolev`](@ref), whose docstring has
+the derivation.
+"""
+function multiplication_bound_sobolev(a::AbstractVector{<:Real}, ::Type{T} = BigFloat) where {T}
+    m = length(a)
+    twoπ = 2 * interval(T, π)
+    w = [interval(T, a[j]) for j in 1:m]
+    c(i) = sum(w[j] * binomial(big(j), big(i)) * twoπ^(j - i) for j in max(i, 1):m)
+    cs = [c(i) for i in 1:m]
+    C = sum(cs)
+    if all(>(0), a)
+        C = min(C, maximum(cs[i] / w[i] for i in 1:m))
+    end
+    return max(1 + c(0), C)
 end

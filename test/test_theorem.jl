@@ -22,6 +22,22 @@ using GenericFFT, GenericSchur, FFTW, Symbolics
             @test mid.(p) == T[0, 1 // 2, 0, 1 // 2]
         end
 
+        @testset "multiplication by cos 2 pi x in the weighted seminorm" begin
+            twopi = 2 * big(pi)
+            # a = (0, ..., 0, 1): the unweighted bound of the paper's earlier version
+            for m in (3, 5, 7)
+                M = multiplication_bound_sobolev([zeros(m - 1); 1.0], T)
+                old = max(1 + twopi^m, (1 + twopi)^m - twopi^m)
+                @test inf(M) <= old <= sup(M) && radius(M) < 1e-60 * old
+            end
+            # a = (3, 1): c_0 = 3(2 pi) + (2 pi)^2, c_1 = 3 + 2(2 pi), c_2 = 1, and
+            # C = min(c_1 + c_2, max(c_1/3, c_2/1))
+            M = multiplication_bound_sobolev([3.0, 1.0], T)
+            c0, c1 = 3twopi + twopi^2, 3 + 2twopi
+            @test inf(M) <= max(1 + c0, min(c1 + 1, max(c1 / 3, 1))) <= sup(M)
+            @test_throws ArgumentError DE.theorem_bound_fourier_sobolev(zeros(Complex{Interval{T}}, 3, 3), 0.5, 1.0, 1.0, [1.0, 2.0])
+        end
+
         @testset "mean-zero resolvent of the zero operator" begin
             # Q = 0 on U^0: (I - Q)^{-1} = I, of norm 1 in any norm
             for d in ([iv(3)^k for k = 0:8], [k == 0 ? iv(2) : iv(1) for k = 0:8])
