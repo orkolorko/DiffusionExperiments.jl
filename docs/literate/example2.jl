@@ -140,7 +140,16 @@ else
         isempty(todo) && continue
         tm = @elapsed Q = matrix(N)
         for m in todo
-            r, enc, tb = certify_row(m, Q)
+            # Proposition B.1 needs D_N > 0; where it is not, there is no bound at this (m, N),
+            # and the row is left off the record rather than stopping the run
+            row = try
+                certify_row(m, Q)
+            catch e
+                (e isa ErrorException && occursin("D_N not positive", e.msg)) || rethrow()
+                @printf("m = %d N = %4d: D_N is not positive, no bound\n", m, N)
+                continue
+            end
+            r, enc, tb = row
             report(m, N, r, enc)
             A, B, _, a = CONSTS[m]
             append_record(record, Any[m, N, PREC, OVERSAMPLE, A, B, join(string.(a), ","), r.Mφ, Upper(MW), r.RN, r.KN, r.δN,
