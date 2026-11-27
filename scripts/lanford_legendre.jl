@@ -2,13 +2,15 @@
 # Galerkin matrix A[j,k] = <L e_k, e_j> by both routes of RigorousInvariantMeasures
 # (direct integration, `galerkin_matrix`; Chebyshev interpolation with aliasing and tail,
 # `galerkin_matrix_from_chebyshev`), the L^2 resolvent bound at z = 1 on the mean-zero
-# subspace, ||A||_2, the ellipse data (R, W) and the constants of the Legendre appendix.
+# subspace, ||A||_2, the certified compatibility of the map with the ellipse geometry
+# (r, rho, R) = (R0, RHO, R1), with its W, and the constants of the Legendre appendix.
 #
-#   R0=3.5 RHO=3.75 NLIST=16,32,64,128 julia --project=. -t 48 scripts/lanford_legendre.jl
+#   R0=3.5 RHO=3.75 R1=4.0 NLIST=16,32,64,128 julia --project=. -t 48 scripts/lanford_legendre.jl
 #
-# Writes ~/ResearchData/Diffusion_Data/lanford_legendre.<host>.tsv, one row per N, and
-# lanford_legendre.<host>.log, whose first lines record the script, the commits of this
-# package and of RigorousInvariantMeasures, the machine, the thread counts and the timings.
+# Writes ~/ResearchData/Diffusion_Data/lanford_legendre.<commit>.<host>.tsv, one row per N,
+# and lanford_legendre.<commit>.<host>.log, <commit> the first 7 digits of this package's
+# commit.  The first lines of the log record the script, the commits of this package and of
+# RigorousInvariantMeasures, the machine, the thread counts and the timings.
 # Every number written is an upper bound (or, for sigma_min, a lower bound) from interval
 # or ball arithmetic, printed with all the digits of the Float64 that holds it.
 #
@@ -27,6 +29,7 @@ const HOST = gethostname()
 const OUT = joinpath(homedir(), "ResearchData", "Diffusion_Data")
 const R0 = parse(Float64, get(ENV, "R0", "3.5"))
 const RHO = parse(Float64, get(ENV, "RHO", "3.75"))
+const R1 = parse(Float64, get(ENV, "R1", "4.0"))
 const NLIST = parse.(Int, split(get(ENV, "NLIST", "16,32,64,128"), ","))
 
 pkgdir_ = dirname(@__DIR__)
@@ -39,8 +42,9 @@ rim_commit = let m = read(joinpath(pkgdir_, "Manifest.toml"), String)
 end
 
 mkpath(OUT)
-logf = joinpath(OUT, "$SCRIPT.$HOST.log")
-tsv = joinpath(OUT, "$SCRIPT.$HOST.tsv")
+# the commit of this package is in the name, so a run at another commit writes beside it
+logf = joinpath(OUT, "$SCRIPT.$(de_commit[1:7]).$HOST.log")
+tsv = joinpath(OUT, "$SCRIPT.$(de_commit[1:7]).$HOST.tsv")
 log = open(logf, "w")
 say(args...) = (println(args...); println(log, args...); flush(stdout); flush(log))
 
@@ -48,17 +52,19 @@ t_start = time()
 say("scripts/$SCRIPT.jl, DiffusionExperiments ", de_commit, de_dirty ? " (tracked files modified)" : "")
 say("RigorousInvariantMeasures ", rim_commit)
 say("host ", HOST, ", Julia threads ", Threads.nthreads(), ", BLAS threads ", BLAS.get_num_threads())
-say("r = ", R0, ", rho = ", RHO, ", N = ", NLIST)
+say("r = ", R0, ", rho = ", RHO, ", R = ", R1, ", N = ", NLIST)
 
 f = x -> 2x + x * (1 - x) / 2
 D = mod1_dynamic(f; full_branch = true)
 
-t = @elapsed E = bernstein_ellipse_data(D; r = R0, ρ = RHO)
-say(@sprintf("ellipse data (%.2f s): R >= %s, W <= %s", t, repr(E.R), repr(E.W)))
+G = EllipseGeometry(R0, RHO, R1)
+t = @elapsed C = certify_compatibility(G, D)
+say(@sprintf("compatibility (%.2f s): images of the boundary of E_r outside E_%s, W <= %s",
+             t, repr(C.R_image), repr(C.W)))
 Mw = l2_transfer_norm_bound(D)
 say("M_w = ||L||_{L^2(dx)} <= ", repr(Mw), " (real line); W^{1/2} <= ",
-    repr(sup(sqrt(interval(E.W)))))
-M, c = legendre_dfly_smallest_M(E)
+    repr(sup(sqrt(interval(C.W)))))
+M, c = legendre_dfly_smallest_M(Legendre(0, G), C)
 say("smallest M with A_M < 1: M = ", M, ", A_M <= ", repr(sup(c.A_M)), ", tau_M <= ",
     repr(sup(c.τ_M)), ", C_2 <= ", repr(sup(c.C₂)), ", C_M <= ", repr(sup(c.C_M)),
     ", B_M <= ", repr(sup(c.B_M)))
@@ -68,15 +74,15 @@ cols = ["N", "route1_maxrad", "route1_s", "Nprime", "route2_maxrad", "route2_s",
 open(io -> println(io, join(cols, '\t')), tsv, "w")
 
 # compile both routes once, on a small case, so the timings below are of the runs
-let B = Legendre(4, D; r = R0, ρ = RHO)
-    galerkin_matrix(B, D); galerkin_matrix_from_chebyshev(B, D; Nprime = 64)
+let B = Legendre(4, G)
+    galerkin_matrix(B, D); galerkin_matrix_from_chebyshev(B, D, C; Nprime = 64)
 end
 
 for N in NLIST
-    B = Legendre(N, D; r = R0, ρ = RHO)
+    B = Legendre(N, G)
     t1 = @elapsed A1 = galerkin_matrix(B, D)
     Np = max(64, nextpow(2, 2N))
-    t2 = @elapsed A2 = galerkin_matrix_from_chebyshev(B, D; Nprime = Np)
+    t2 = @elapsed A2 = galerkin_matrix_from_chebyshev(B, D, C; Nprime = Np)
     inter = all(abs.(A1.c - A2.c) .<= A1.r + A2.r)
     res = l2_resolvent_bound_average_zero(A1)
     σlo = inf(1 / interval(res.bound))
