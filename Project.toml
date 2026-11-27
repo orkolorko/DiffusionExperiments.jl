@@ -23,7 +23,7 @@ Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
 BallArithmetic = {rev = "19c6924b3c5e0894029f075203fa27e7bc989310", url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git"}
 CertifiedRecords = {rev = "ed903549ee5f1a0e369578ce7bb69b3141d3af8d", url = "https://github.com/orkolorko/CertifiedRecords.jl.git"}
 PlateauExperiment = {rev = "a1088cef52096fb8330f48e303b1d18417c8a293", url = "https://github.com/orkolorko/PlateauExperiment.jl"}
-RigorousInvariantMeasures = {rev = "9b1dd02573d1ee08c0b792eb8da067723a379dae", url = "https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl"}
+RigorousInvariantMeasures = {rev = "ff33c3518cd7d0a53f61d9888621702f0d73b0f5", url = "https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl"}
 
 [compat]
 ArbNumerics = "1.6.3"

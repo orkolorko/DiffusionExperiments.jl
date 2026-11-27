@@ -20,6 +20,7 @@ const RIM = RigorousInvariantMeasures
 # BallArithmetic.
 include("ChebyshevPoisson.jl")
 include("FourierTheorem.jl")
+include("LegendreCaseI.jl")
 include("FourierNoise.jl")
 include("AnalyticCircleMap.jl")
 include("Systems.jl")

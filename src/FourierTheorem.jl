@@ -74,11 +74,12 @@ end
 
 # The bound of Theorem 4.3 from the discrete part d and the operator constants:
 # K_N, delta_N, R_s, ||h||_s, ||M_phi||_s; or, with the keywords, the bounds on ||phi h||_s
-# and ||phi^ h||_s themselves, phi^ = phi - mu.
+# and ||phi^ h||_s themselves, phi^ = phi - mu.  `φw` and `φinf` are ||phi|| and
+# ||phi||_inf; the defaults are those of phi = cos 2 pi x in L^2 of the circle, and the
+# Legendre scheme passes its own (LegendreCaseI.jl).  E_III = 0 and k_N = 0 throughout.
 function _fourier_total(d, ::Type{T}, KN, δN, Rs, hs, Mφ;
-                        φhs = Mφ * hs, φhats = (Mφ + interval(T, 1)) * hs) where {T}
-    φw = sqrt(interval(T, 1) / 2)
-    φinf = interval(T, 1)
+                        φhs = Mφ * hs, φhats = (Mφ + interval(T, 1)) * hs,
+                        φw = sqrt(interval(T, 1) / 2), φinf = interval(T, 1)) where {T}
     dN = d.Rbar * (δN * hs + d.εN)
     cN = φw * dN
     ΔN = KN * φhs + φinf * dN + cN * (d.hNw + dN) + d.μabs * dN
