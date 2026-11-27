@@ -19,6 +19,9 @@
 #   (c) ||M_φ||_s ≤ ||M_φ||_ρ + 2, from ||φf||_{L¹} ≤ ||f||_{L¹} and
 #       V(φf) ≤ ||M_φ||_ρ ||f||_ρ + ||f||_{L¹}, with ||M_φ||_ρ of the multiplication
 #       subsection of appendix-single-space.tex.
+# These are drafted, with δ_N of lem:legendre-deltaN, as lem:legendre-two-norms,
+# cor:legendre-LY-L1, lem:legendre-multiplication and lem:legendre-deltaN in
+# sections/appendix-legendre.tex of the draft, not yet reviewed.
 # Everything else is the statement it cites, as written.
 
 export legendre_discrete, legendre_case_i_constants, theorem_bound_legendre_case_i
@@ -107,9 +110,9 @@ The operator constants of thm:main in case (i) for the geometry of `B` and the c
 - ``K_N = ρ^{-(N+1)}(1 - ρ^{-2})^{-1/2}`` (lem:legendre-tail; per unit of ``V``, pending (b));
 - ``M_w = W^{1/2}`` (the bound ``\|Lf\| \le W^{1/2}\|f\|`` of subsec:legendre);
 - ``\|L\|_{s\to s} \le \max\{A, 1 + B\}`` (rem:LY);
-- ``δ_N \le K_N(\|L\|_{s\to s} + P_wM_w)``, ``P_w = 1`` (lem:deltaN); and, for comparison only,
-  the bound of the note after prop:bridge-single,
-  ``C_2R^{-(N+1)}(1 - R^{-2})^{-1/2} + W^{1/2}ρ^{-(N+1)}(1 - ρ^{-2})^{-1/2}``;
+- ``δ_N \le C_2R^{-(N+1)}(1 - R^{-2})^{-1/2} + W^{1/2}ρ^{-(N+1)}(1 - ρ^{-2})^{-1/2}``
+  (lem:legendre-deltaN, in place of lem:deltaN), returned as `δN`; and, for comparison only,
+  the bound of lem:deltaN, ``K_N(\|L\|_{s\to s} + P_wM_w)``, ``P_w = 1``, as `δN_deltaN`;
 - ``D_N = (1 - A)(1 - \bar Rδ_N) - B\bar Rδ_N`` and
   ``R_s \le ((1 - A + B)\bar R\max\{1 - A, δ_N\}/D_N + 1)/(1 - A)`` (prop:bridge), which needs
   ``D_N > 0`` and is returned as `nothing` otherwise;
@@ -128,15 +131,15 @@ function legendre_case_i_constants(B::Legendre, C::EllipseCompatibility, N::Inte
     KN = legendre_l2_tail(G.ρ, N; T)
     Mw = sqrt(interval(T, C.W))
     Ls = max(A, 1 + BV)
-    δN = KN * (Ls + Mw)
-    δN_note = c.C₂ * R^(-(N + 1)) / sqrt(1 - R^-2) + Mw * ρ^(-(N + 1)) / sqrt(1 - ρ^-2)
+    δN_deltaN = KN * (Ls + Mw)                                                 # lem:deltaN
+    δN = c.C₂ * R^(-(N + 1)) / sqrt(1 - R^-2) + Mw * ρ^(-(N + 1)) / sqrt(1 - ρ^-2)  # lem:legendre-deltaN
     Rb = Rbar isa Interval ? interval(T, inf(Rbar), sup(Rbar)) : interval(T, Rbar)
     DN = (1 - A) * (1 - Rb * δN) - BV * Rb * δN
     Rs = inf(DN) > 0 ? ((1 - A + BV) * Rb * max(1 - A, δN) / DN + 1) / (1 - A) : nothing
     hs = 1 + BV / (1 - A)
     Mφρ = interval(T, 3) / 8 + (ρ + 1 / (2ρ)) / 2 + (ρ^2 + 1 / (2ρ^2)) / 8
     Mφs = Mφρ + 2
-    return (M = M, A = A, Bp = Bp, B = BV, KN = KN, Mw = Mw, Ls = Ls, δN = δN, δN_note = δN_note,
+    return (M = M, A = A, Bp = Bp, B = BV, KN = KN, Mw = Mw, Ls = Ls, δN = δN, δN_deltaN = δN_deltaN,
             DN = DN, Rs = Rs, hs = hs, Mφρ = Mφρ, Mφs = Mφs, τ_M = c.τ_M, C₂ = c.C₂)
 end
 

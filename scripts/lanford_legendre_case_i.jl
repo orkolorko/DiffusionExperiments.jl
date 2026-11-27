@@ -67,8 +67,8 @@ say(@sprintf("Galerkin matrix (%.1f s): max entry radius %s", t, up(maximum(A.r)
 t = @elapsed res = theorem_bound_legendre_case_i(A, B, C)
 say(@sprintf("thm:main (%.1f s)", t))
 for (name, v) in (("M", res.M), ("A_M", res.A), ("B'_M", res.Bp), ("B", res.B), ("K_N", res.KN),
-                  ("M_w", res.Mw), ("||L||_s", res.Ls), ("δ_N (lem:deltaN)", res.δN),
-                  ("δ_N (note after prop:bridge-single, not used)", res.δN_note),
+                  ("M_w", res.Mw), ("||L||_s", res.Ls), ("δ_N (lem:legendre-deltaN)", res.δN),
+                  ("δ_N (lem:deltaN, not used)", res.δN_deltaN),
                   ("R_N", res.RN), ("R̄", res.Rbar), ("D_N (lower)", res.DN), ("R_s", res.Rs),
                   ("||h||_s", res.hs), ("||M_φ||_ρ", res.Mφρ), ("||M_φ||_s", res.Mφs),
                   ("ε_N", res.εN), ("||r̃||", res.rnorm), ("d_N", res.dN), ("E_P", res.EP),
