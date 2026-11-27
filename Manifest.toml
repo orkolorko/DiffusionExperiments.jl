@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "74f05cea9a19ad3bf31d6bba1867a504d9b4e0b2"
+project_hash = "2d9a72eaa85a85f6feba5b1b2a7acadd7c4bc31d"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -240,13 +240,6 @@ git-tree-sha1 = "0cfb779e24fdced77a05df1dbe99200821a9f563"
 registries = "General"
 uuid = "83423d85-b0ee-5818-9007-b63ccbeb887a"
 version = "1.18.8+1"
-
-[[deps.Calculus]]
-deps = ["LinearAlgebra"]
-git-tree-sha1 = "9cb23bbb1127eefb022b022481466c0f1127d430"
-registries = "General"
-uuid = "49dc2e85-a5d0-5ad3-a950-438e2897f1b9"
-version = "0.5.2"
 
 [[deps.CertifiedRecords]]
 deps = ["HTTP", "JSON", "MD5", "Printf", "SHA"]
@@ -568,13 +561,6 @@ version = "1.12.0"
 deps = ["ArgTools", "FileWatching", "LibCURL", "NetworkOptions"]
 uuid = "f43a241f-c20a-4ad4-852c-f6b1247861c6"
 version = "1.7.0"
-
-[[deps.DualNumbers]]
-deps = ["Calculus", "NaNMath", "SpecialFunctions"]
-git-tree-sha1 = "529659dbc1680f7474aa88174608ee174239e96c"
-registries = "General"
-uuid = "fa6b7ba4-c1ee-5f82-b5fc-ecf0adba8f74"
-version = "0.6.9"
 
 [[deps.DynamicPolynomials]]
 deps = ["LinearAlgebra", "MultivariatePolynomials", "MutableArithmetics", "Reexport", "StarAlgebras"]
@@ -1781,9 +1767,9 @@ uuid = "802f3686-a58f-41ce-bb0c-3c43c75bba36"
 version = "1.7.1"
 
 [[deps.RigorousInvariantMeasures]]
-deps = ["Arpack", "BallArithmetic", "CRlibm", "DualNumbers", "FastRounding", "GenericFFT", "IntervalArithmetic", "IntervalOptimisation", "LinearAlgebra", "ProgressMeter", "Random", "SparseArrays", "StaticArrays", "TaylorSeries"]
-git-tree-sha1 = "07cb9009116928894d78b38502c1ac1e6786209a"
-repo-rev = "bf9b1f47158052d7760723da3182e1845cb93604"
+deps = ["Arpack", "BallArithmetic", "FastRounding", "IntervalArithmetic", "IntervalOptimisation", "LinearAlgebra", "ProgressMeter", "SparseArrays", "StaticArrays", "TaylorSeries"]
+git-tree-sha1 = "599f188d4fc254feda0eed294e9123514769c7c4"
+repo-rev = "5a10ca7b148771682bfe4a122ed00aae9c334d1e"
 repo-url = "https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl"
 uuid = "6103b61f-200f-420b-b397-2cbeef157920"
 version = "0.3.0"
@@ -1800,10 +1786,10 @@ version = "0.3.0"
     Adapt = "79e6a3ab-5dfb-504d-930d-738a2a938a0e"
     CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
     FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
+    GenericFFT = "a8297547-1b15-4a5a-a998-a2ac5f1cef28"
     LaTeXStrings = "b964fa9f-0449-5b57-a5c2-d3ea65f4040f"
     Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
     RecipesBase = "3cdcf5f2-1ef4-517c-9805-6587b60abb01"
-    StatsPlots = "f3b207a7-027a-5e70-b257-86293d7955fd"
     SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
     Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
     TaylorModels = "314ce334-5f6e-57ae-acf6-00b6e903104a"
