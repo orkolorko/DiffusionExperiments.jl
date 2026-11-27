@@ -86,7 +86,7 @@ for N in NLIST
     inter = all(abs.(A1.c - A2.c) .<= A1.r + A2.r)
     res = l2_resolvent_bound_average_zero(A1)
     σlo = inf(1 / interval(res.bound))
-    nA = upper_bound_L2_opnorm(A1)   # BallArithmetic 0.3.0, as pinned here: no `svd` keyword
+    nA = upper_bound_L2_opnorm(A1; svd = true)   # the verified SVD bound, BallArithmetic ≥ 0.4
     row = (N, maximum(A1.r), round(t1, digits = 2), Np, maximum(A2.r), round(t2, digits = 2),
            inter, σlo, res.bound, res.Rbar, nA)
     open(io -> println(io, join(string.(row), '\t')), tsv, "a")

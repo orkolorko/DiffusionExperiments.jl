@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "b3cdbc8c4eb5670dd1fd8ee85d6689da70edbf0b"
+project_hash = "7f97d6f1f8af46c97e6b5391ae8fd7ee3ff40301"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -170,22 +170,22 @@ uuid = "15f4f7f2-30c1-5605-9d31-71845cf9641f"
 version = "2.3.0"
 
 [[deps.BallArithmetic]]
-deps = ["Combinatorics", "DoubleFloats", "GenericLinearAlgebra", "GenericSchur", "JLD2", "LinearAlgebra", "MacroTools", "MultiFloats", "OpenBLASConsistentFPCSR_jll", "RoundingEmulator", "SetRounding"]
-git-tree-sha1 = "d96a59c01c4cd64e2962f9187d9b218ccd978828"
-registries = "General"
+deps = ["Combinatorics", "GenericLinearAlgebra", "GenericSchur", "JLD2", "LinearAlgebra", "MacroTools", "OpenBLASConsistentFPCSR_jll", "RoundingEmulator", "SetRounding"]
+git-tree-sha1 = "76540f9bd30b2b2adc7d4e5ba4db277a5f8dd19c"
+repo-rev = "19c6924b3c5e0894029f075203fa27e7bc989310"
+repo-url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git"
 uuid = "77e4f72b-b5a4-4fb0-ac2a-dcc32095a072"
-version = "0.3.0"
+version = "0.4.0"
 
     [deps.BallArithmetic.extensions]
     ArbNumericsExt = "ArbNumerics"
     CUDAExt = "CUDA"
     CuTileExt = ["cuTile", "CUDACore"]
     DistributedExt = "Distributed"
-    DoubleFloatsExt = "DoubleFloats"
     FFTExt = "FFTW"
     GenericLinearAlgebraExt = "GenericLinearAlgebra"
     IntervalArithmeticExt = "IntervalArithmetic"
-    MultiFloatsExt = "MultiFloats"
+    LinearProgrammingExt = ["JuMP", "HiGHS"]
 
     [deps.BallArithmetic.weakdeps]
     ArbNumerics = "7e558dbc-694d-5a72-987c-6f4ebed21442"
@@ -193,7 +193,9 @@ version = "0.3.0"
     CUDACore = "bd0ed864-bdfe-4181-a5ed-ce625a5fdea2"
     Distributed = "8ba89e20-285c-5b6f-9357-94700520ee1b"
     FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
+    HiGHS = "87dc4568-4c63-4d18-b0c0-bb2238e4078b"
     IntervalArithmetic = "d1acc4aa-44c8-5952-acd4-ba5d80a2a253"
+    JuMP = "4076af6c-e467-56ae-b986-b466b2749572"
     cuTile = "0dea8319-8c4a-4662-a73d-20234d115b9a"
 
 [[deps.Base64]]
@@ -549,13 +551,6 @@ version = "0.7.18"
     [deps.DomainSets.weakdeps]
     Makie = "ee78f7c6-11fb-53f2-987a-cfe4a2b5a57a"
     Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
-
-[[deps.DoubleFloats]]
-deps = ["GenericLinearAlgebra", "GenericSchur", "LinearAlgebra", "Printf", "Quadmath", "Random", "SpecialFunctions"]
-git-tree-sha1 = "00720e467f998dc28d6bd3ec2fe33b1d04155f6c"
-registries = "General"
-uuid = "497a8b3b-efae-58df-a0af-a86822472b78"
-version = "1.12.0"
 
 [[deps.Downloads]]
 deps = ["ArgTools", "FileWatching", "LibCURL", "NetworkOptions"]
@@ -1325,13 +1320,6 @@ version = "0.3.13"
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
 version = "2026.10.20"
 
-[[deps.MultiFloats]]
-deps = ["LinearAlgebra", "Printf", "Random", "SIMD"]
-git-tree-sha1 = "39ffa6286f40544ecea725d8031c615e79d88d45"
-registries = "General"
-uuid = "bdf0d083-296b-4888-a5b6-7498122e68a5"
-version = "2.3.0"
-
 [[deps.MultivariatePolynomials]]
 deps = ["DataStructures", "LinearAlgebra", "MutableArithmetics", "StarAlgebras"]
 git-tree-sha1 = "65f1160de342181533efa7061f86539d420ab81d"
@@ -1483,8 +1471,8 @@ weakdeps = ["REPL"]
 
 [[deps.PlateauExperiment]]
 deps = ["BallArithmetic", "DataFrames", "FFTW", "IntervalArithmetic", "JLD2", "LaTeXStrings", "LinearAlgebra", "Plots", "RigorousInvariantMeasures", "TaylorModels"]
-git-tree-sha1 = "6b5f2328232f078c252193a98aef07e010d09532"
-repo-rev = "ce0d500"
+git-tree-sha1 = "4815a945c0f106ca3e8edce400c721fca10c3686"
+repo-rev = "a1088cef52096fb8330f48e303b1d18417c8a293"
 repo-url = "https://github.com/orkolorko/PlateauExperiment.jl"
 uuid = "58a311ec-e281-471f-8342-309ad3fcfc23"
 version = "0.0.1-DEV"
@@ -1659,17 +1647,6 @@ version = "2.11.3"
 
     [deps.QuadGK.weakdeps]
     Enzyme = "7da242da-08ed-463a-9acd-ee780be4f1d9"
-
-[[deps.Quadmath]]
-deps = ["Compat", "Printf", "Random"]
-git-tree-sha1 = "fc861299ef1c23d1985de276b2233db4a980a55c"
-registries = "General"
-uuid = "be4d8f0f-7fa4-5f49-b795-2f01399ab2dd"
-version = "1.1.0"
-weakdeps = ["SpecialFunctions"]
-
-    [deps.Quadmath.extensions]
-    QuadmathSpecialFunctionsExt = ["SpecialFunctions"]
 
 [[deps.REPL]]
 deps = ["Base64", "Dates", "FileWatching", "InteractiveUtils", "JuliaSyntaxHighlighting", "Markdown", "Sockets", "StyledStrings", "Unicode"]
@@ -1847,13 +1824,6 @@ version = "0.5.27"
 [[deps.SHA]]
 uuid = "ea8e919c-243c-51af-8825-aaa63cd721ce"
 version = "1.0.0"
-
-[[deps.SIMD]]
-deps = ["PrecompileTools"]
-git-tree-sha1 = "0651e0ac84b2027c5f227c058d37f81b5be373bd"
-registries = "General"
-uuid = "fdea26ae-647d-5447-a871-4b548cad5224"
-version = "3.8.2"
 
 [[deps.SciMLBase]]
 deps = ["ADTypes", "Accessors", "Adapt", "ArrayInterface", "CommonSolve", "ConstructionBase", "Distributed", "DocStringExtensions", "EnumX", "FunctionWrappersWrappers", "IteratorInterfaceExtensions", "LinearAlgebra", "Logging", "Markdown", "Moshi", "PreallocationTools", "PrecompileTools", "Preferences", "Printf", "RecipesBase", "RecursiveArrayTools", "Reexport", "RuntimeGeneratedFunctions", "SciMLLogging", "SciMLOperators", "SciMLPublic", "SciMLStructures", "StaticArraysCore", "Statistics", "SymbolicIndexingInterface"]
