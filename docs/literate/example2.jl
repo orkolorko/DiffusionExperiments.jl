@@ -119,7 +119,6 @@ if VERIFY
 else
     record = joinpath(OUT, "$SCRIPT.doubling.$COMMIT.$HOST.tsv")
     created = open_record(record, run_header(DiffusionExperiments, SCRIPT; prec = PREC,
-                                             blas_threads = BLAS.get_num_threads(),
                                              M_w = fmt_upper(Upper(MW))), COLS)
     done = recorded_keys(record, "N")
     @printf("# %s %s, %d rows already on record\n", created ? "started" : "continuing",
@@ -146,6 +145,10 @@ else
             end
         end
     end
+    # the Manifest of the run beside its record, and the numbers the paper quotes from it
+    created && save_environment(record)
+    @printf("# summary %s\n", basename(write_summary(record, ["N"], ["r" => "exact", "rho" => "exact", "R" => "exact", "M" => "count", "A" => "upper", "B" => "upper", "R_N" => "upper", "delta_N" => "upper", "R_s" => "upper", "h_s" => "upper", "eps_N" => "upper", "bound" => "upper", "sigma2" => "enclosure"]; script = SCRIPT)))
+
     @printf("# wrote %s\n", record)
 end
 @printf("# wall time %.1f s\n", time() - t_start)

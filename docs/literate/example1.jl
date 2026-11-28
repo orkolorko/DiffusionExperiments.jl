@@ -140,8 +140,7 @@ if VERIFY
 else
     record = joinpath(OUT, "$SCRIPT.lanford.$COMMIT.$HOST.tsv")
     created = open_record(record, run_header(DiffusionExperiments, SCRIPT; r = R0, rho = RHO, R = R1,
-                                             prec = PREC, W = repr(C.W),
-                                             blas_threads = BLAS.get_num_threads()), COLS)
+                                             prec = PREC, W = repr(C.W)), COLS)
     done = recorded_keys(record, "obs", "N")
     @printf("# %s %s, %d rows already on record\n", created ? "started" : "continuing",
             basename(record), length(done))
@@ -171,6 +170,10 @@ else
             end
         end
     end
+    # the Manifest of the run beside its record, and the numbers the paper quotes from it
+    created && save_environment(record)
+    @printf("# summary %s\n", basename(write_summary(record, ["obs", "N"], ["M" => "count", "W" => "upper", "A" => "upper", "B" => "upper", "Rbar" => "upper", "delta_N" => "upper", "D_N_lo" => "lower", "R_s" => "upper", "h_s" => "upper", "M_phi_rho" => "upper", "k_N" => "upper", "eps_N" => "upper", "r_tilde" => "upper", "d_N" => "upper", "bound" => "upper", "sigma2" => "enclosure"]; script = SCRIPT)))
+
     @printf("# wrote %s\n", record)
 end
 @printf("# wall time %.1f s\n", time() - t_start)

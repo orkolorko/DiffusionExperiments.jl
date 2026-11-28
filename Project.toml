@@ -21,7 +21,7 @@ Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
 
 [sources]
 BallArithmetic = {rev = "19c6924b3c5e0894029f075203fa27e7bc989310", url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git"}
-CertifiedRecords = {rev = "ed903549ee5f1a0e369578ce7bb69b3141d3af8d", url = "https://github.com/orkolorko/CertifiedRecords.jl.git"}
+CertifiedRecords = {rev = "c6630f03faf8dcd5f1a86705fa986e8a81d52057", url = "https://github.com/orkolorko/CertifiedRecords.jl.git"}
 PlateauExperiment = {rev = "a1088cef52096fb8330f48e303b1d18417c8a293", url = "https://github.com/orkolorko/PlateauExperiment.jl"}
 RigorousInvariantMeasures = {rev = "0f8ce3d6cdd54a586d0bc45c2544e9061c8c5a08", url = "https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl"}
 

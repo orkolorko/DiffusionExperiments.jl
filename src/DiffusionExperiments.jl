@@ -8,7 +8,8 @@ using RigorousInvariantMeasures
 using ArbNumerics: ArbNumerics, ArbReal, ArbComplex, setworkingprecision
 using Random: Xoshiro, randn
 using Serialization: Serialization
-using CertifiedRecords: read_record, read_endpoint, latest_record
+using CertifiedRecords: read_record, read_endpoint, latest_record, open_record, append_record,
+                        run_header, summary_row, SUMMARY_COLUMNS, read_double
 using PlateauExperiment: PlateauExperiment
 using FFTW   # activates the FFTWExt extension of RigorousInvariantMeasures (FourierAdjoint assembly)
 const RIM = RigorousInvariantMeasures
@@ -25,5 +26,6 @@ include("FourierNoise.jl")
 include("AnalyticCircleMap.jl")
 include("Systems.jl")
 include("Empirical.jl")
+include("Summary.jl")
 
 end

@@ -13,9 +13,11 @@
 # total is then formed by _fourier_total from the discrete part at N = NREF with ε_N and
 # ||r̃|| set to zero: a proxy, which ranks the choices and certifies nothing.
 #
-# Writes ~/ResearchData/Diffusion_Data/example1_scan.<commit>.<host>.{tsv,log}.
+# Writes ~/ResearchData/Diffusion_Data/example1_scan.lanford.<commit>.<host>.tsv, a record of
+# CertifiedRecords, and its log example1_scan.<commit>.<host>.log.
 
 using DiffusionExperiments
+using CertifiedRecords: open_record, run_header
 const DE = DiffusionExperiments
 using RigorousInvariantMeasures
 using IntervalArithmetic
@@ -42,7 +44,8 @@ rim_commit = let m = read(joinpath(pkgdir_, "Manifest.toml"), String)
 end
 mkpath(OUT)
 logf = joinpath(OUT, "$SCRIPT.$(de_commit[1:7]).$HOST.log")
-tsv = joinpath(OUT, "$SCRIPT.$(de_commit[1:7]).$HOST.tsv")
+tsv = joinpath(OUT, "$SCRIPT.lanford.$(de_commit[1:7]).$HOST.tsv")
+isfile(tsv) && error("$tsv exists: a record is not overwritten")
 log = open(logf, "w")
 say(args...) = (println(args...); println(log, args...); flush(stdout); flush(log))
 t_start = time()
@@ -65,7 +68,9 @@ dproxy = (Rbar = big_iv(d0.Rbar), εN = interval(T, 0), rnorm = interval(T, 0),
 say("R̄ at N = $NREF: ", sup(d0.Rbar), "; ||h_N|| = ", sup(d0.hNw), ", |μ_N| = ", sup(d0.μabs))
 
 cols = ["r", "Rstar", "R", "rho", "W", "M", "A", "B", "deltaN", "DN", "R_s", "h_s", "total_proxy"]
-open(io -> println(io, join(cols, '\t')), tsv, "w")
+open_record(tsv, run_header(DiffusionExperiments, SCRIPT; NREF = NREF, NFIN = NFIN,
+                             Rbar_ref = sup(d0.Rbar)) *
+                  "# a SEARCH, not a certificate: total_proxy ranks the geometries\n", cols)
 say(join(cols, '\t'))
 for r in 1.5:0.25:5.75
     Rstar = try
@@ -91,7 +96,7 @@ for r in 1.5:0.25:5.75
         line = join([string(r), @sprintf("%.6f", Rstar), @sprintf("%.6f", R), @sprintf("%.5f", ρ),
                      @sprintf("%.6f", C.W), string(k.M), fmt(k.A), fmt(k.B), fmt(k.δN),
                      @sprintf("%.4e", BigFloat(inf(k.DN))), fmt(k.Rs), fmt(k.hs), fmt(tot)], '\t')
-        open(io -> println(io, line), tsv, "a")
+        open(io -> println(io, line), tsv, "a")   # the fields of `line`, already formatted
         say(line)
     end
 end

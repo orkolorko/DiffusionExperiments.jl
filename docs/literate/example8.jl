@@ -29,6 +29,7 @@ const SCRIPT = splitext(basename(@__FILE__))[1]
 const HOST = gethostname()
 const COMMIT = try readchomp(`git -C $(pkgdir(DiffusionExperiments)) rev-parse --short HEAD`) catch; "unknown" end
 const OUT = get(ENV, "OUT", joinpath(homedir(), "ResearchData", "Diffusion_Data"))
+const T_START = time()
 
 # ## Parameters
 #
@@ -107,4 +108,9 @@ else
     end
     summary([(d["scheme"], parse(Int, d["mu"]), parse(Int, d["lambda"])) for d in last(read_record(record))])
     @printf("# %.1f s; wrote %s\n", t, record)
+    # the Manifest of the run beside its record, and the numbers the paper quotes from it
+    created && save_environment(record)
+    @printf("# summary %s\n", basename(write_summary(record, ["scheme", "chunk", "rng_seed"], ["x0" => "exact", "mu" => "count", "lambda" => "count"]; script = SCRIPT)))
+
 end
+@printf("# wall time %.1f s\n", time() - T_START)

@@ -37,6 +37,7 @@ const SCRIPT = splitext(basename(@__FILE__))[1]
 const HOST = gethostname()
 const COMMIT = try readchomp(`git -C $(pkgdir(DiffusionExperiments)) rev-parse --short HEAD`) catch; "unknown" end
 const OUT = get(ENV, "OUT", joinpath(homedir(), "ResearchData", "Diffusion_Data"))
+const T_START = time()
 
 # ## Parameters
 #
@@ -158,5 +159,11 @@ else
         end
         against_batch_means(name, p, zfile)
     end
+    # the Manifest of the run beside its record, and the numbers the paper quotes from it
+    created && save_environment(record)
+    @printf("# summary %s\n", basename(write_summary(record, ["system", "N", "M"], ["mu" => "exact", "C0" => "exact", "sigma2_from_C" => "exact", "sigma2_cert" => "exact", "expected" => "exact", "bias" => "exact"]; script = SCRIPT)))
+    @printf("# summary %s\n", basename(write_summary(zfile, ["system", "arith", "logsm", "seed", "M"], ["S" => "count", "est_muN" => "exact", "expected" => "exact", "sd_pred" => "exact", "Z_vs_cert" => "exact", "Z_vs_expected" => "exact"]; script = SCRIPT)))
+
     @printf("# wrote %s and %s\n", record, zfile)
 end
+@printf("# wall time %.1f s\n", time() - T_START)
