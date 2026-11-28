@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Example 1, the geometry: a search over (r rho R) · DiffusionExperiments.jl</title><meta name="title" content="Example 1, the geometry: a search over (r rho R) · DiffusionExperiments.jl"/><meta property="og:title" content="Example 1, the geometry: a search over (r rho R) · DiffusionExperiments.jl"/><meta property="twitter:title" content="Example 1, the geometry: a search over (r rho R) · DiffusionExperiments.jl"/><meta name="description" content="Documentation for DiffusionExperiments.jl."/><meta property="og:description" content="Documentation for DiffusionExperiments.jl."/><meta property="twitter:description" content="Documentation for DiffusionExperiments.jl."/><meta property="og:url" content="https://orkolorko.github.io/DiffusionExperiments.jl/examples/example1_scan/"/><meta property="twitter:url" content="https://orkolorko.github.io/DiffusionExperiments.jl/examples/example1_scan/"/><link rel="canonical" href="https://orkolorko.github.io/DiffusionExperiments.jl/examples/example1_scan/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">DiffusionExperiments.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Examples</span><ul><li><a class="tocitem" href="../example1/">Example 1: Lanford&#39;s map</a></li><li class="is-active"><a class="tocitem" href>Example 1, the geometry: a search over <span>$(r, \rho, R)$</span></a></li><li><a class="tocitem" href="../example2/">Example 2: a perturbation of the doubling map</a></li><li><a class="tocitem" href="../example3/">Example 3: Lanford&#39;s map with additive Gaussian noise</a></li><li><a class="tocitem" href="../example4/">Example 4: a unimodal map with additive Gaussian noise</a></li><li><a class="tocitem" href="../example5/">Example 5: the logistic map with Gaussian noise, as a function of the noise</a></li><li><a class="tocitem" href="../example6/">Example 6: batch means against the certified values</a></li><li><a class="tocitem" href="../example7/">Example 7: the bias of batch means, from the correlations</a></li><li><a class="tocitem" href="../example8/">Example 8: the cycles of the floating-point orbits of Lanford&#39;s map</a></li><li><a class="tocitem" href="../example9/">Example 9: the distribution of the Birkhoff sums</a></li><li><a class="tocitem" href="../example10/">Example 10: a batch means scan of the random logistic map</a></li><li><a class="tocitem" href="../figures/">Figures</a></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Examples</a></li><li class="is-active"><a href>Example 1, the geometry: a search over <span>$(r, \rho, R)$</span></a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Example 1, the geometry: a search over <span>$(r, \rho, R)$</span></a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/orkolorko/DiffusionExperiments.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/orkolorko/DiffusionExperiments.jl/blob/main/docs/src/examples/example1_scan.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Example-1,-the-geometry:-a-search-over-(r,-\\rho,-R)"><a class="docs-heading-anchor" href="#Example-1,-the-geometry:-a-search-over-(r,-\\rho,-R)">Example 1, the geometry: a search over <span>$(r, \rho, R)$</span></a><a id="Example-1,-the-geometry:-a-search-over-(r,-\\rho,-R)-1"></a><a class="docs-heading-anchor-permalink" href="#Example-1,-the-geometry:-a-search-over-(r,-\\rho,-R)" title="Permalink"></a></h1><p>Lanford&#39;s map in the Legendre scheme, case (i) (src/LegendreCaseI.jl): a search over the free ellipse parameters <span>$(r, \rho, R)$</span> of <code>example1.jl</code> for the bound of thm:main at <span>$N =$</span> <code>NFIN</code>.</p><pre><code class="nohighlight hljs">NREF=128 NFIN=512 julia --project=. -t 16 docs/literate/example1_scan.jl</code></pre><p>A SEARCH, not a certificate.  For each r it certifies the compatibility of the map with a provisional geometry to read R<em>(r), takes R = R</em>(r) - 1e-3, certifies (r, ρ, R) for ρ on a grid in (r, R), and evaluates legendre<em>case</em>i<em>constants at N = NFIN with R̄ certified at N = NREF (R̄ does not depend on r, ρ, R; at NFIN it is to be recomputed).  The thm:main total is then formed by _fourier</em>total from the discrete part at N = NREF with ε_N and ||r̃|| set to zero: a proxy, which ranks the choices and certifies nothing.</p><p>Writes ~/ResearchData/Diffusion<em>Data/example1</em>scan.lanford.&lt;commit&gt;.&lt;host&gt;.tsv, a record of CertifiedRecords, and its log example1_scan.&lt;commit&gt;.&lt;host&gt;.log.</p><pre><code class="language-julia hljs">using DiffusionExperiments
+using CertifiedRecords: open_record, run_header
+const DE = DiffusionExperiments
+using RigorousInvariantMeasures
+using IntervalArithmetic
+using IntervalArithmetic: sup, inf
+using BallArithmetic: BallMatrix
+using LinearAlgebra
+using FFTW
+using Printf
+
+const SCRIPT = splitext(basename(@__FILE__))[1]
+const HOST = gethostname()
+const OUT = joinpath(homedir(), &quot;ResearchData&quot;, &quot;Diffusion_Data&quot;)
+const NREF = parse(Int, get(ENV, &quot;NREF&quot;, &quot;128&quot;))
+const NFIN = parse(Int, get(ENV, &quot;NFIN&quot;, &quot;512&quot;))
+setprecision(BigFloat, 256)
+const T = BigFloat
+
+pkgdir_ = pkgdir(DiffusionExperiments)
+isempty(strip(read(`git -C $pkgdir_ status --porcelain -- docs/literate/$SCRIPT.jl src`, String))) ||
+    error(&quot;docs/literate/$SCRIPT.jl or src/ is not committed as it stands; commit before running&quot;)
+de_commit = strip(read(`git -C $pkgdir_ rev-parse HEAD`, String))
+rim_commit = let m = read(joinpath(pkgdir_, &quot;Manifest.toml&quot;), String)
+    match(r&quot;repo-rev = \&quot;([0-9a-f]+)\&quot;&quot;, split(m, &quot;[[deps.RigorousInvariantMeasures]]&quot;)[2]).captures[1]
+end
+mkpath(OUT)
+logf = joinpath(OUT, &quot;$SCRIPT.$(de_commit[1:7]).$HOST.log&quot;)
+tsv = joinpath(OUT, &quot;$SCRIPT.lanford.$(de_commit[1:7]).$HOST.tsv&quot;)
+isfile(tsv) &amp;&amp; error(&quot;$tsv exists: a record is not overwritten&quot;)
+log = open(logf, &quot;w&quot;)
+say(args...) = (println(args...); println(log, args...); flush(stdout); flush(log))
+t_start = time()
+say(&quot;docs/literate/$SCRIPT.jl, DiffusionExperiments &quot;, de_commit)
+say(&quot;RigorousInvariantMeasures &quot;, rim_commit)
+say(&quot;host &quot;, HOST, &quot;, Julia threads &quot;, Threads.nthreads(), &quot;, BLAS threads &quot;, BLAS.get_num_threads())
+say(&quot;NREF = $NREF, NFIN = $NFIN&quot;)
+
+f = x -&gt; 2x + x * (1 - x) / 2
+D = mod1_dynamic(f; full_branch = true)</code></pre><p>the discrete part at NREF, on a reference geometry (it does not depend on the geometry)</p><pre><code class="language-julia hljs">G0 = EllipseGeometry(3.5, 3.75, 4.0)
+C0 = certify_compatibility(G0, D)
+A0 = galerkin_matrix_from_chebyshev(Legendre(NREF, G0), D, C0; Nprime = 2NREF)
+d0 = legendre_discrete(A0)
+big_iv(x) = interval(T, inf(x), sup(x))
+dproxy = (Rbar = big_iv(d0.Rbar), εN = interval(T, 0), rnorm = interval(T, 0),
+          hNw = big_iv(d0.hNw), μabs = big_iv(d0.μabs))
+say(&quot;R̄ at N = $NREF: &quot;, sup(d0.Rbar), &quot;; ||h_N|| = &quot;, sup(d0.hNw), &quot;, |μ_N| = &quot;, sup(d0.μabs))
+
+cols = [&quot;r&quot;, &quot;Rstar&quot;, &quot;R&quot;, &quot;rho&quot;, &quot;W&quot;, &quot;M&quot;, &quot;A&quot;, &quot;B&quot;, &quot;deltaN&quot;, &quot;DN&quot;, &quot;R_s&quot;, &quot;h_s&quot;, &quot;total_proxy&quot;]
+open_record(tsv, run_header(DiffusionExperiments, SCRIPT; NREF = NREF, NFIN = NFIN,
+                             Rbar_ref = sup(d0.Rbar)) *
+                  &quot;# a SEARCH, not a certificate: total_proxy ranks the geometries\n&quot;, cols)
+say(join(cols, &#39;\t&#39;))
+for r in 1.5:0.25:5.75
+    Rstar = try
+        certify_compatibility(EllipseGeometry(r, r + 1e-3, r + 2e-3), D).R_image
+    catch e
+        say(&quot;r = $r: &quot;, sprint(showerror, e)); continue
+    end
+    R = Rstar - 1e-3
+    R &gt; r + 2e-3 || continue
+    for ρ in range(r, R; length = 12)[2:end-1]
+        G = EllipseGeometry(r, ρ, R)
+        C = certify_compatibility(G, D)
+        B = Legendre(NFIN, G)
+        k = try
+            legendre_case_i_constants(B, C, NFIN, dproxy.Rbar; T)
+        catch
+            continue
+        end
+        tot = k.Rs === nothing ? nothing :
+            DE._fourier_total(dproxy, T, k.KN, k.δN, k.Rs, k.hs, k.Mφs;
+                              φw = 1 / sqrt(interval(T, 5)), φinf = interval(T, 1)).total
+        fmt(x) = x === nothing ? &quot;NaN&quot; : @sprintf(&quot;%.4e&quot;, BigFloat(sup(x)))
+        line = join([string(r), @sprintf(&quot;%.6f&quot;, Rstar), @sprintf(&quot;%.6f&quot;, R), @sprintf(&quot;%.5f&quot;, ρ),
+                     @sprintf(&quot;%.6f&quot;, C.W), string(k.M), fmt(k.A), fmt(k.B), fmt(k.δN),
+                     @sprintf(&quot;%.4e&quot;, BigFloat(inf(k.DN))), fmt(k.Rs), fmt(k.hs), fmt(tot)], &#39;\t&#39;)
+        open(io -&gt; println(io, line), tsv, &quot;a&quot;)   # the fields of `line`, already formatted
+        say(line)
+    end
+end
+say(@sprintf(&quot;wall time %.1f s&quot;, time() - t_start))
+close(log)</code></pre><hr/><p><em>This page was generated using <a href="https://github.com/fredrikekre/Literate.jl">Literate.jl</a>.</em></p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../example1/">« Example 1: Lanford&#39;s map</a><a class="docs-footer-nextpage" href="../example2/">Example 2: a perturbation of the doubling map »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Saturday 28 November 2026 16:31">Saturday 28 November 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
