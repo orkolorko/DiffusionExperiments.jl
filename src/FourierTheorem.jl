@@ -95,11 +95,17 @@ end
     theorem_bound_fourier_noise(Q, ξ, ηs, Mw) -> NamedTuple
 
 Theorem 4.3 for ``φ = \cos 2πx`` with the Fourier scheme, case (ii):
-``\|f\|_s = \|f\|_{L^2} + V(f)``, ``V(f) = \sum_{j\ne0}e^{2π|j|η}|\hat f_j|``,
+``\|f\|_s = \|f\|_{L^1} + V(f)``, ``V(f) = \sum_{j\ne0}e^{2π|j|η}|\hat f_j|``,
 ``A = 0``, ``B = V(ρ_ξ)`` (``ξ`` the standard deviation on the circle of length 1),
-``S_1 = S_2 = 1``; ``\|h\|_s \le 2B + 1`` (Lemma 2.8), ``\|L\|_{s\to s} \le M_w + B``,
-``δ_N \le K_N(2M_w + B)`` with ``K_N = e^{-2π(N+1)η}``, ``R_s`` from Proposition B.1,
+``S_1 = S_2 = 1``, ``E_{s\to w} = 1``; ``\|h\|_s \le 1 + B`` (Lemma 2.8,
+`two_norm_fixed_point_bound` of RigorousInvariantMeasures), ``\|L\|_{s\to s} \le 1 + B``
+(rem:LY), ``δ_N \le K_N(1 + B + M_w)`` with ``K_N = e^{-2π(N+1)η}`` (lem:deltaN), and ``R_s``
+from Proposition B.1 (`two_norm_resolvent_lift` with ``A = 0``, ``E_{s\to w} = 1``);
 ``\|M_φ\|_s \le 1 + e^{2πη}``. `ηs` is a list of strip widths; the bound is returned for each.
+
+The norm used to be ``\|f\|_{L^2} + V(f)``, with ``\|h\|_s \le 2B + 1``,
+``\|L\|_{s\to s} \le M_w + B`` and ``δ_N \le K_N(2M_w + B)``; the paper now states the two-norm
+setting with the ``L^1`` norm (ass:spaces).
 """
 function theorem_bound_fourier_noise(Q::AbstractMatrix{CI{T}}, ξ::Real, ηs, Mw::Real) where {T}
     d = _fourier_discrete(Q)
@@ -111,11 +117,11 @@ function theorem_bound_fourier_noise(Q::AbstractMatrix{CI{T}}, ξ::Real, ηs, Mw
         ηi = interval(T, rationalize(η))
         B = gaussian_V(ξi, ηi)
         KN = exp(-2 * interval(T, π) * (N + 1) * ηi)
-        δN = KN * (2Mwi + B)
-        DN = 1 - d.Rbar * δN - B * d.Rbar * δN               # Proposition B.1 with A = 0
-        sup(-DN) < 0 || continue
-        Rs = (1 + B) * d.Rbar * max(interval(T, 1), δN) / DN + 1
-        hs = 2B + 1
+        δN = KN * (1 + B + Mwi)                              # lem:deltaN, ||L||_{s->s} <= 1 + B
+        lift = RIM.two_norm_resolvent_lift(interval(T, 0), B, d.Rbar, δN; E_sw = 1, T = T)
+        lift.R === nothing && continue
+        Rs = lift.R
+        hs = RIM.two_norm_fixed_point_bound(interval(T, 0), B; T = T)
         Mφ = 1 + exp(2 * interval(T, π) * ηi)
         t = _fourier_total(d, T, KN, δN, Rs, hs, Mφ)
         push!(rows, (η = η, b = B, KN = KN, δN = δN, Rs = Rs, dN = t.dN, EP = t.EP, E2 = t.E2,
