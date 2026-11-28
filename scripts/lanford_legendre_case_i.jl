@@ -40,8 +40,9 @@ rim_commit = let m = read(joinpath(pkgdir_, "Manifest.toml"), String)
     match(r"repo-rev = \"([0-9a-f]+)\"", split(m, "[[deps.RigorousInvariantMeasures]]")[2]).captures[1]
 end
 mkpath(OUT)
-logf = joinpath(OUT, "$SCRIPT.$(de_commit[1:7]).$HOST.log")
-tsv = joinpath(OUT, "$SCRIPT.$(de_commit[1:7]).$HOST.tsv")
+logf = joinpath(OUT, "$SCRIPT.N$N.$(de_commit[1:7]).$HOST.log")     # N in the name: one record per N
+tsv = joinpath(OUT, "$SCRIPT.N$N.$(de_commit[1:7]).$HOST.tsv")
+isfile(logf) && error("$logf exists: a record is not overwritten; delete it or change the parameters")
 log = open(logf, "w")
 say(args...) = (println(args...); println(log, args...); flush(stdout); flush(log))
 # bounds are written rounded outward: fmt_upper for upper bounds, Float64 rounded down for lower ones
