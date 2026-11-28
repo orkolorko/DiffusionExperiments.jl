@@ -3,7 +3,8 @@
 # unimodal maps T_{alpha,beta} of PlateauExperiment with Gaussian noise. Lanford's map,
 # with and without noise, is in ChebyshevPoisson.jl and FourierNoise.jl.
 
-export doubling_map, doubling_strip, doubling_constants, doubling_dfly_at,
+export doubling_map, doubling_strip, doubling_constants, doubling_dfly_at, doubling_weak_bound,
+       doubling_strip_gain, doubling_bessel_matrix,
        doubling_coefficient_matrix, unimodal_noise_matrix,
        deterministic_matrix
 
@@ -40,8 +41,61 @@ function doubling_constants(m::Integer; T = BigFloat)
     D = mod1_dynamic(doubling_map)
     c = dfly(W{m,1}, L1, D)
     A, B = c
-    Mw = sqrt(interval(T, 2) / (2 - interval(T, π) / 5))
-    return A, B, Mw, copy(strong_kind(c).a)
+    return A, B, doubling_weak_bound(; T = T), copy(strong_kind(c).a)
+end
+
+@doc raw"""
+    doubling_weak_bound(; T = BigFloat) -> Interval
+
+``M_w = (2/(2 - π/5))^{1/2} \ge \|L\|_{L^2\to L^2}`` for the perturbed doubling map: by
+Cauchy–Schwarz over the two inverse branches ``τ_j``,
+``|Lf|^2 \le (\sum_jτ_j')(\sum_j|f\circ τ_j|^2τ_j')``, and
+``\sum_jτ_j' \le 2/\min T' = 2/(2 - 0.2π)``.
+"""
+doubling_weak_bound(; T = BigFloat) = sqrt(interval(T, 2) / (2 - interval(T, π) / 5))
+
+@doc raw"""
+    doubling_strip_gain(η::Interval) -> Interval
+
+A lower bound on ``η'`` of Assumption `ass:strip` (`sections/appendix-strip.tex`) for the
+perturbed doubling map: ``\operatorname{Im}T(y \pm iη) = \pm\bigl(2η + \tfrac1{10}\cos(2πy)\sinh 2πη\bigr)``,
+since ``\sin 2π(y + it) = \sin 2πy\cosh 2πt + i\cos 2πy\sinh 2πt``, so
+``\operatorname{Im}T(y + iη) \ge 2η - \tfrac1{10}\sinh 2πη`` and
+``\operatorname{Im}T(y - iη) \le -(2η - \tfrac1{10}\sinh 2πη)`` for every real ``y``. Returned is the
+point interval at the lower endpoint of the enclosure of ``2η - \tfrac1{10}\sinh 2πη``; ``T`` is
+entire, so the analyticity in the assumption holds on every strip.
+"""
+function doubling_strip_gain(η::Interval{T}) where {T}
+    g = 2 * η - sinh(2 * interval(T, π) * η) / 10
+    return interval(T, inf(g))
+end
+
+@doc raw"""
+    doubling_bessel_matrix(K; T = BigFloat) -> Matrix{Complex{Interval{T}}}
+
+The Galerkin matrix ``Q_{jk} = \int_0^1 e^{2πiky}e^{-2πijT(y)}\,dy``, ``|j|, |k| \le K``, index
+``j + K + 1``, of the perturbed doubling map, exactly: with
+``e^{-2πijT(y)} = e^{-4πijy}e^{-i(πj/5)\sin 2πy}`` and the Jacobi–Anger expansion
+``e^{-iz\sin θ} = \sum_nJ_n(z)e^{-inθ}``, the integral keeps only ``n = k - 2j``, so
+``Q_{jk} = J_{k-2j}(πj/5)``, a real number. Each entry is Arb's ball for the Bessel function at
+the current `BigFloat` precision, and ``Q_{-j,-k} = Q_{jk}`` since ``J_{-n}(-x) = J_n(x)``.
+There is no sampling and no aliasing.
+"""
+function doubling_bessel_matrix(K::Integer; T = BigFloat)
+    setworkingprecision(ArbReal, bits = precision(BigFloat))
+    n = 2K + 1
+    Q = Matrix{CI{T}}(undef, n, n)
+    zero_ = interval(T, 0)
+    Threads.@threads for j = 0:K
+        x = ArbReal(π) * j / 5
+        for k = -K:K
+            q = j == 0 ? (k == 0 ? interval(T, 1) : zero_) :
+                _arb_to_interval(ArbNumerics.besselj(ArbReal(k - 2j), x), T)
+            Q[j+K+1, k+K+1] = complex(q, zero_)
+            Q[-j+K+1, -k+K+1] = complex(q, zero_)
+        end
+    end
+    return Q
 end
 
 @doc raw"""

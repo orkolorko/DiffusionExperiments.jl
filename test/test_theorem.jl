@@ -38,6 +38,40 @@ using GenericFFT, GenericSchur, FFTW, Symbolics
             @test_throws ArgumentError DE.theorem_bound_fourier_sobolev(zeros(Complex{Interval{T}}, 3, 3), 0.5, 1.0, 1.0, [1.0, 2.0])
         end
 
+        @testset "perturbed doubling map in the strip space" begin
+            # the Bessel entries J_{k-2j}(pi j/5) against the sampled matrix with its aliasing bound
+            K = 8
+            Qb = doubling_bessel_matrix(K; T = T)
+            Qf = circle_map_matrix(doubling_map, doubling_strip, K; N = 8K, T = T)
+            @test all(!isdisjoint_interval(real(Qb[i]), real(Qf[i])) &&
+                      !isdisjoint_interval(imag(Qb[i]), imag(Qf[i])) for i in eachindex(Qb))
+            @test maximum(radius(real(x)) for x in Qb) < 1e-70
+            # each row j of L is the Fourier transform of e^{-2 pi i j T}, of modulus 1: |Q_{jk}| <= 1
+            @test all(inf(abs(real(x))) <= 1 for x in Qb)
+            # eta' = 2 eta - sinh(2 pi eta)/10 from below
+            g = doubling_strip_gain(iv(1 // 10))
+            @test isthin(g) && inf(g) <= 2 // 10 - sinh(big(pi) / 5) / 10
+            @test 2 // 10 - sinh(big(pi) / 5) / 10 - inf(g) < 1e-70
+            # the evaluator: A = 2q^{M+1}/(1 - q), B = A + 2 sum_{j<=M} e^{2 pi eta j} at its best pair,
+            # and the bound is finite and below the one of W^{3,1} on record (622 at N = 512)
+            N = 32
+            r = theorem_bound_fourier_strip(doubling_bessel_matrix(N; T = T), 0.05:0.05:0.25,
+                                            doubling_strip_gain, sup(doubling_weak_bound(; T = T)))
+            b = r.best
+            @test b !== nothing && r.nfeasible > 0
+            η = iv(rationalize(b.η))
+            q = exp(-2 * iv(pi) * (b.ηp - η))
+            A = 2q^(b.M + 1) / (1 - q)
+            B = A + 2 * sum((exp(2 * iv(pi) * η * j) for j in 1:b.M); init = iv(0))
+            @test !isdisjoint_interval(A, b.A) && !isdisjoint_interval(B, b.B)
+            @test sup(b.A) < 1 && inf(b.DN) > 0 && isfinite(sup(b.total))
+            # the midpoint agrees with the W^{m,1} computation of the paper, 0.2763895081575837
+            @test abs(mid(real(r.σ2)) - big"0.2763895081575837") < 1e-12
+            # a grid with no eta' > eta gives no bound
+            @test theorem_bound_fourier_strip(doubling_bessel_matrix(4; T = T), [0.3],
+                                              doubling_strip_gain, 1.3).best === nothing
+        end
+
         @testset "mean-zero resolvent of the zero operator" begin
             # Q = 0 on U^0: (I - Q)^{-1} = I, of norm 1 in any norm
             for d in ([iv(3)^k for k = 0:8], [k == 0 ? iv(2) : iv(1) for k = 0:8])
