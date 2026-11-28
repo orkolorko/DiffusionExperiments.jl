@@ -223,61 +223,55 @@ function multiplication_bound_sobolev(a::AbstractVector{<:Real}, ::Type{T} = Big
 end
 
 @doc raw"""
-    theorem_bound_fourier_strip(Q, ηs, gain, Mw; Ms = 0:400) -> NamedTuple
+    theorem_bound_fourier_strip(Q, certs, Mw; Ms = 0:400) -> NamedTuple
 
 Theorem 4.3 for ``φ = \cos 2πx`` with the Fourier scheme, case (i) of (H1), in the strip
-space of `sections/appendix-strip.tex`: ``\mathcal B_s = \mathcal A_η``,
-``V(f) = \sum_{j\ne0}e^{2π|j|η}|\hat f_j|``, ``\|f\|_s = \|f\|_{L^1} + V(f)``, ``S_1 = S_2 = 1``,
-weak space ``L^2``. `gain(η)` must return a point interval ``η' > η`` for which Assumption
-`ass:strip` holds (for the perturbed doubling map, [`doubling_strip_gain`](@ref)); `Mw` bounds
-``\|L\|_{L^2\to L^2}``. For each ``η`` in `ηs` and each ``M`` in `Ms`, with
-``q = e^{-2π(η' - η)}``:
+space of `sections/appendix-strip.tex`: ``\mathcal B_s = \mathcal A_ρ``,
+``V(f) = \sum_{j\ne0}e^{2π|j|ρ}|\hat f_j|``, ``\|f\|_s = \|f\|_{L^1} + V(f)``, ``S_1 = S_2 = 1``,
+``E_{s\to w} = 1``, weak space ``L^2``.  `certs` is a list of `AnnulusCompatibility`
+certificates of RigorousInvariantMeasures for the map that `Q` discretises, one per geometry
+``(r, ρ, R)`` to try; `Mw` bounds ``\|L\|_{L^2\to L^2}``.  For each certificate and each
+``M`` in `Ms`, all from RigorousInvariantMeasures:
 
-* ``A = 2q^{M+1}/(1 - q)``, ``B = A + 2\sum_{j=1}^Me^{2πηj}`` (Corollary `cor:strip-LY-L1`);
-  the ``M`` with ``A \ge 1`` are skipped;
-* ``K_N = e^{-2π(N+1)η}`` (Lemma `lem:KN-analytic`) and
-  ``δ_N \le 2e^{-2πη'(N+1)}/(1 - e^{-2πη'}) + M_wK_N`` (Lemma `lem:strip-deltaN`);
-* ``R_s`` from Proposition B.1 when ``D_N > 0``; ``\|h\|_s \le 1 + B/(1 - A)`` (Lemma 2.8);
-* ``\|M_φ\|_s \le \|φ\|_\infty + \|φ\|_{\mathcal A_η} = 1 + e^{2πη}``,
+* ``A = A_M``, ``B = A_M + B'_M`` from `annulus_dfly_l1` (cor:strip-LY-L1); the ``M`` with
+  ``A \ge 1`` are skipped;
+* ``K_N = e^{-2π(N+1)ρ}`` (Lemma `lem:KN-analytic`) and ``δ_N`` from
+  `annulus_galerkin_defect` (lem:strip-deltaN) with `M_w = Mw`;
+* ``D_N`` and ``R_s`` from `two_norm_resolvent_lift` with ``E_{s\to w} = 1`` (Proposition
+  B.1), skipped when ``D_N > 0`` is not certified; ``\|h\|_s`` from
+  `two_norm_fixed_point_bound` (Lemma 2.8);
+* ``\|M_φ\|_s \le \|φ\|_\infty + \|φ\|_{\mathcal A_ρ} = 1 + e^{2πρ}``,
   ``\|φh\|_s \le \|M_φ\|_s\|h\|_s`` and ``\|\hatφh\|_s \le (\|M_φ\|_s + 1)\|h\|_s``.
 
-The discrete part is computed once. Returned are the discrete quantities and, in `best`, the
-``(η, M)`` with the smallest bound, with all its constants; `nfeasible` counts the pairs with
-``A < 1`` and ``D_N > 0``. Everything is in interval arithmetic of type `T`, with ``η`` the
-interval of the nearest rational.
+The discrete part is computed once.  Returned are the discrete quantities and, in `best`,
+the certificate and ``M`` with the smallest bound, with all the constants; `nfeasible`
+counts the pairs with ``A < 1`` and ``D_N > 0``.  Everything is in interval arithmetic of
+type `T`.
 """
-function theorem_bound_fourier_strip(Q::AbstractMatrix{CI{T}}, ηs, gain, Mw::Real;
+function theorem_bound_fourier_strip(Q::AbstractMatrix{CI{T}}, certs, Mw::Real;
                                      Ms = 0:400) where {T}
     d = _fourier_discrete(Q)
     N = d.N
-    Mwi = interval(T, Mw)
     twoπ = 2 * interval(T, π)
     best = nothing
     nfeasible = 0
-    for η in ηs
-        ηi = interval(T, rationalize(η))
-        ηp = gain(ηi)
-        sup(ηi) < inf(ηp) || continue
-        q = exp(-twoπ * (ηp - ηi))
-        e = exp(twoπ * ηi)
-        KN = exp(-twoπ * (N + 1) * ηi)
-        δN = 2 * exp(-twoπ * ηp * (N + 1)) / (1 - exp(-twoπ * ηp)) + Mwi * KN
-        Mφ = 1 + e
-        head = interval(T, 0)                       # 2 sum_{j=1}^M e^{2 pi eta j}
-        for M in 0:maximum(Ms)
-            M >= 1 && (head += 2 * e^M)
-            M in Ms || continue
-            A = 2 * q^(M + 1) / (1 - q)
+    for C in certs
+        ρ = interval(T, C.G.ρ)
+        KN = exp(-twoπ * (N + 1) * ρ)
+        δN = RIM.annulus_galerkin_defect(C, N; M_w = Mw, T = T)
+        Mφ = 1 + exp(twoπ * ρ)
+        for M in Ms
+            c = RIM.annulus_dfly_l1(C, M; T = T)
+            A = c.A_M
             sup(A) < 1 || continue
-            B = A + head
-            DN = (1 - A) * (1 - d.Rbar * δN) - B * d.Rbar * δN
-            sup(-DN) < 0 || continue
+            B = A + c.Bp_M
+            lift = RIM.two_norm_resolvent_lift(A, B, d.Rbar, δN; E_sw = 1, T = T)
+            lift.R === nothing && continue
             nfeasible += 1
-            Rs = ((1 - A + B) * d.Rbar * max(1 - A, δN) / DN + 1) / (1 - A)
-            hs = 1 + B / (1 - A)
-            t = _fourier_total(d, T, KN, δN, Rs, hs, Mφ)
+            hs = RIM.two_norm_fixed_point_bound(A, B; T = T)
+            t = _fourier_total(d, T, KN, δN, lift.R, hs, Mφ)
             if best === nothing || sup(t.total) < sup(best.total)
-                best = (η = η, ηp = ηp, M = M, A = A, B = B, KN = KN, δN = δN, DN = DN, Rs = Rs,
+                best = (cert = C, M = M, A = A, B = B, KN = KN, δN = δN, DN = lift.D, Rs = lift.R,
                         hs = hs, Mφ = Mφ, dN = t.dN, EP = t.EP, E2 = t.E2, Eμ = t.Eμ, total = t.total)
             end
         end

@@ -111,12 +111,14 @@ The operator constants of thm:main in case (i) for the geometry of `B` and the c
 - ``M_w = W^{1/2}`` (the bound ``\|Lf\| \le W^{1/2}\|f\|`` of subsec:legendre);
 - ``\|L\|_{s\to s} \le \max\{A, 1 + B\}`` (rem:LY);
 - ``δ_N \le C_2R^{-(N+1)}(1 - R^{-2})^{-1/2} + W^{1/2}ρ^{-(N+1)}(1 - ρ^{-2})^{-1/2}``
-  (lem:legendre-deltaN, in place of lem:deltaN), returned as `δN`; and, for comparison only,
+  (lem:legendre-deltaN, in place of lem:deltaN; `legendre_galerkin_defect`), returned as `δN`; and, for comparison only,
   the bound of lem:deltaN, ``K_N(\|L\|_{s\to s} + P_wM_w)``, ``P_w = 1``, as `δN_deltaN`;
 - ``D_N = (1 - A)(1 - \bar Rδ_N) - B\bar Rδ_N`` and
-  ``R_s \le ((1 - A + B)\bar R\max\{1 - A, δ_N\}/D_N + 1)/(1 - A)`` (prop:bridge), which needs
+  ``R_s \le ((1 - A + B)\bar R((1 - A)E_{s\to w} + δ_N)/D_N + 1)/(1 - A)``,
+  ``E_{s\to w} = (1 - ρ^{-2})^{-1/2}``, from `two_norm_resolvent_lift` of RigorousInvariantMeasures
+  (prop:bridge, with the last step corrected for ``\|f\|_s = \|f\|_{L^1} + V(f)``), which needs
   ``D_N > 0`` and is returned as `nothing` otherwise;
-- ``\|h\|_s \le 1 + B/(1 - A)`` (lem:h-bound);
+- ``\|h\|_s \le 1 + B/(1 - A)`` (lem:h-bound, `two_norm_fixed_point_bound`);
 - ``\|M_φ\|_ρ \le \tfrac38 + \tfrac12(ρ + \tfrac1{2ρ}) + \tfrac18(ρ^2 + \tfrac1{2ρ^2})`` (the
   multiplication subsection of appendix-single-space.tex, as used in examples.tex) and
   ``\|M_φ\|_s \le \|M_φ\|_ρ + 2`` (pending (c)).
@@ -127,16 +129,17 @@ function legendre_case_i_constants(B::Legendre, C::EllipseCompatibility, N::Inte
     M, c = legendre_dfly_l1_smallest_M(B, C; T)
     A, Bp = c.A_M, c.Bp_M
     BV = A + Bp + 1
-    ρ, R = interval(T, G.ρ), interval(T, G.R)
+    ρ = interval(T, G.ρ)
     KN = legendre_l2_tail(G.ρ, N; T)
     Mw = sqrt(interval(T, C.W))
     Ls = max(A, 1 + BV)
     δN_deltaN = KN * (Ls + Mw)                                                 # lem:deltaN
-    δN = c.C₂ * R^(-(N + 1)) / sqrt(1 - R^-2) + Mw * ρ^(-(N + 1)) / sqrt(1 - ρ^-2)  # lem:legendre-deltaN
+    δN = legendre_galerkin_defect(B, C, N; T)                                 # lem:legendre-deltaN
     Rb = Rbar isa Interval ? interval(T, inf(Rbar), sup(Rbar)) : interval(T, Rbar)
-    DN = (1 - A) * (1 - Rb * δN) - BV * Rb * δN
-    Rs = inf(DN) > 0 ? ((1 - A + BV) * Rb * max(1 - A, δN) / DN + 1) / (1 - A) : nothing
-    hs = 1 + BV / (1 - A)
+    Esw = 1 / sqrt(1 - ρ^-2)                     # E_{s->w} of lem:legendre-two-norms
+    lift = two_norm_resolvent_lift(A, BV, Rb, δN; E_sw = Esw, T)                  # prop:bridge
+    DN, Rs = lift.D, lift.R
+    hs = two_norm_fixed_point_bound(A, BV; T)                                    # lem:h-bound
     Mφρ = interval(T, 3) / 8 + (ρ + 1 / (2ρ)) / 2 + (ρ^2 + 1 / (2ρ^2)) / 8
     Mφs = Mφρ + 2
     return (M = M, A = A, Bp = Bp, B = BV, KN = KN, Mw = Mw, Ls = Ls, δN = δN, δN_deltaN = δN_deltaN,

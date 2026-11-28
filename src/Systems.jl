@@ -4,7 +4,7 @@
 # with and without noise, is in ChebyshevPoisson.jl and FourierNoise.jl.
 
 export doubling_map, doubling_strip, doubling_constants, doubling_dfly_at, doubling_weak_bound,
-       doubling_strip_gain, doubling_bessel_matrix,
+       doubling_lift, doubling_annulus_certificates, doubling_bessel_matrix,
        doubling_coefficient_matrix, unimodal_noise_matrix,
        deterministic_matrix
 
@@ -54,20 +54,46 @@ Cauchy–Schwarz over the two inverse branches ``τ_j``,
 """
 doubling_weak_bound(; T = BigFloat) = sqrt(interval(T, 2) / (2 - interval(T, π) / 5))
 
-@doc raw"""
-    doubling_strip_gain(η::Interval) -> Interval
-
-A lower bound on ``η'`` of Assumption `ass:strip` (`sections/appendix-strip.tex`) for the
-perturbed doubling map: ``\operatorname{Im}T(y \pm iη) = \pm\bigl(2η + \tfrac1{10}\cos(2πy)\sinh 2πη\bigr)``,
-since ``\sin 2π(y + it) = \sin 2πy\cosh 2πt + i\cos 2πy\sinh 2πt``, so
-``\operatorname{Im}T(y + iη) \ge 2η - \tfrac1{10}\sinh 2πη`` and
-``\operatorname{Im}T(y - iη) \le -(2η - \tfrac1{10}\sinh 2πη)`` for every real ``y``. Returned is the
-point interval at the lower endpoint of the enclosure of ``2η - \tfrac1{10}\sinh 2πη``; ``T`` is
-entire, so the analyticity in the assumption holds on every strip.
 """
-function doubling_strip_gain(η::Interval{T}) where {T}
-    g = 2 * η - sinh(2 * interval(T, π) * η) / 10
-    return interval(T, inf(g))
+    doubling_lift(x)
+
+``T(x) = 2x + \\tfrac1{10}\\sin 2πx`` for `x` a `Complex{Interval}` or a `Taylor1` of them, the form
+`certify_compatibility(::AnnulusGeometry, T; degree = 2)` of RigorousInvariantMeasures
+evaluates; ``T`` is entire and ``T(x + 1) = T(x) + 2``.
+"""
+doubling_lift(x) = 2x + sin(2 * interval(π) * x) / 10
+
+@doc raw"""
+    doubling_annulus_certificates(ρs; δr = 1e-4, δR = 1e-9, n = 1024, cover = 64)
+        -> Vector{AnnulusCompatibility}
+
+For each strip half-width ``ρ`` in `ρs`, the certificate of RigorousInvariantMeasures that
+the perturbed doubling map is compatible with the geometry ``(r, ρ, R)``,
+``r = ρ - δr``, ``R = R_{\mathrm{image}}(r) - δR``: `certify_compatibility` is run once on
+``(r, r + ε, r + 2ε)`` to read the certified lower bound ``R_{\mathrm{image}}(r)`` on
+``|\operatorname{Im}T|`` on ``\partial S_r``, and again on ``(r, ρ, R)``, which is the
+certificate.  The ``ρ`` for which ``R \le ρ`` or a check fails are left out.  ``r``, ``R``
+are free choices; the bounds hold for the certificate whatever they are.
+"""
+function doubling_annulus_certificates(ρs; δr = 1e-4, δR = 1e-9, n::Integer = 1024,
+                                       cover::Integer = 64)
+    out = RIM.AnnulusCompatibility[]
+    for ρ in ρs
+        r = Float64(ρ) - δr
+        r > 0 || continue
+        Rim = try
+            certify_compatibility(AnnulusGeometry(r, r + 1e-12, r + 2e-12), doubling_lift;
+                                  degree = 2, n = n, cover = cover).R_image
+        catch e
+            e isa ArgumentError || rethrow()
+            continue
+        end
+        R = Rim - δR
+        R > ρ || continue
+        push!(out, certify_compatibility(AnnulusGeometry(r, Float64(ρ), R), doubling_lift;
+                                         degree = 2, n = n, cover = cover))
+    end
+    return out
 end
 
 @doc raw"""

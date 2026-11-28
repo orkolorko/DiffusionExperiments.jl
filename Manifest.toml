@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "e41204ffc363868fff42dc722b702ec2a42fa9c9"
+project_hash = "0ab6341d50656dfd91529a37eacc76abbbd358df"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -1745,8 +1745,8 @@ version = "1.7.1"
 
 [[deps.RigorousInvariantMeasures]]
 deps = ["Arpack", "BallArithmetic", "FastRounding", "IntervalArithmetic", "IntervalOptimisation", "LinearAlgebra", "ProgressMeter", "SparseArrays", "StaticArrays", "TaylorSeries"]
-git-tree-sha1 = "2fc2712939ee547e7a9c3ad2fa865677a647d620"
-repo-rev = "ff33c3518cd7d0a53f61d9888621702f0d73b0f5"
+git-tree-sha1 = "e1fea1335db3d53ec0f79c92d8403e59c4a9c9b9"
+repo-rev = "643e129b5e62f903fe96a05728333183228a59b7"
 repo-url = "https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl"
 uuid = "6103b61f-200f-420b-b397-2cbeef157920"
 version = "0.3.0"

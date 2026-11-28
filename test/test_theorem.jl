@@ -48,28 +48,34 @@ using GenericFFT, GenericSchur, FFTW, Symbolics
             @test maximum(radius(real(x)) for x in Qb) < 1e-70
             # each row j of L is the Fourier transform of e^{-2 pi i j T}, of modulus 1: |Q_{jk}| <= 1
             @test all(inf(abs(real(x))) <= 1 for x in Qb)
-            # eta' = 2 eta - sinh(2 pi eta)/10 from below
-            g = doubling_strip_gain(iv(1 // 10))
-            @test isthin(g) && inf(g) <= 2 // 10 - sinh(big(pi) / 5) / 10
-            @test 2 // 10 - sinh(big(pi) / 5) / 10 - inf(g) < 1e-70
-            # the evaluator: A = 2q^{M+1}/(1 - q), B = A + 2 sum_{j<=M} e^{2 pi eta j} at its best pair,
-            # and the bound is finite and below the one of W^{3,1} on record (622 at N = 512)
-            N = 32
-            r = theorem_bound_fourier_strip(doubling_bessel_matrix(N; T = T), 0.05:0.05:0.25,
-                                            doubling_strip_gain, sup(doubling_weak_bound(; T = T)))
-            b = r.best
-            @test b !== nothing && r.nfeasible > 0
-            η = iv(rationalize(b.η))
-            q = exp(-2 * iv(pi) * (b.ηp - η))
-            A = 2q^(b.M + 1) / (1 - q)
-            B = A + 2 * sum((exp(2 * iv(pi) * η * j) for j in 1:b.M); init = iv(0))
-            @test !isdisjoint_interval(A, b.A) && !isdisjoint_interval(B, b.B)
-            @test sup(b.A) < 1 && inf(b.DN) > 0 && isfinite(sup(b.total))
-            # the midpoint agrees with the W^{m,1} computation of the paper, 0.2763895081575837
-            @test abs(mid(real(r.σ2)) - big"0.2763895081575837") < 1e-12
-            # a grid with no eta' > eta gives no bound
-            @test theorem_bound_fourier_strip(doubling_bessel_matrix(4; T = T), [0.3],
-                                              doubling_strip_gain, 1.3).best === nothing
+# the certificates: R below the exact 2r - sinh(2πr)/10, r = ρ - 1e-4
+Cs = doubling_annulus_certificates([0.05, 0.1, 0.15, 0.2, 0.25]; n = 256, cover = 16)
+@test length(Cs) == 5
+@test all(C.G.R < 2C.G.r - sinh(2π * C.G.r) / 10 for C in Cs)
+@test all(C.G.r < C.G.ρ < C.G.R for C in Cs)
+@test isempty(doubling_annulus_certificates([0.3]; n = 256, cover = 16))
+# the evaluator: A = 2q^{M+1}/(1 - q), q = e^{-2π(R - ρ)}, B = A + 2 Σ_{j<=M} e^{2πρj}
+# at its best pair, and a finite bound
+N = 32
+r = theorem_bound_fourier_strip(doubling_bessel_matrix(N; T = T), Cs,
+                                sup(doubling_weak_bound(; T = T)))
+b = r.best
+@test b !== nothing && r.nfeasible > 0
+ρ, Rg = iv(b.cert.G.ρ), iv(b.cert.G.R)
+q = exp(-2 * iv(pi) * (Rg - ρ))
+A = 2q^(b.M + 1) / (1 - q)
+B = A + 2 * sum((exp(2 * iv(pi) * ρ * j) for j in 1:b.M); init = iv(0))
+@test !isdisjoint_interval(A, b.A) && !isdisjoint_interval(B, b.B)
+@test sup(b.A) < 1 && inf(b.DN) > 0 && isfinite(sup(b.total))
+# R_s with E_{s->w} = 1: ((1 - A + B) Rbar (1 - A + δ)/D + 1)/(1 - A)
+Rb = max(iv(1), r.RN)
+D = (1 - b.A) * (1 - Rb * b.δN) - b.B * Rb * b.δN
+Rs = ((1 - b.A + b.B) * Rb * ((1 - b.A) + b.δN) / D + 1) / (1 - b.A)
+@test !isdisjoint_interval(Rs, b.Rs)
+# the midpoint agrees with the W^{m,1} computation of the paper, 0.2763895081575837
+@test abs(mid(real(r.σ2)) - big"0.2763895081575837") < 1e-12
+# no certificate, no bound
+@test theorem_bound_fourier_strip(doubling_bessel_matrix(4; T = T), [], 1.3).best === nothing
         end
 
         @testset "mean-zero resolvent of the zero operator" begin
