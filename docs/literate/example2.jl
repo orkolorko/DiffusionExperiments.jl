@@ -133,6 +133,18 @@ else
                                   write_endpoint(inf(enc))[1], write_endpoint(sup(enc))[1],
                                   precision(inf(enc)), precision(sup(enc)), r.nfeasible,
                                   round(tm; digits = 1), round(tb; digits = 1)])
+        # the Fourier coefficients of h_N and u~ at the largest N, for Section 6 and the
+        # figures; midpoints only
+        if N == maximum(NLIST)
+            open(joinpath(OUT, "$SCRIPT.functions.$COMMIT.$HOST.tsv"), "w") do io
+                println(io, "j\tre_h\tim_h\tre_u\tim_u")
+                for (i, j) in enumerate(-N:N)
+                    h, u = r.hN[i], r.ut[i]
+                    println(io, j, '\t', Float64(mid(real(h))), '\t', Float64(mid(imag(h))), '\t',
+                            Float64(mid(real(u))), '\t', Float64(mid(imag(u))))
+                end
+            end
+        end
     end
     @printf("# wrote %s\n", record)
 end

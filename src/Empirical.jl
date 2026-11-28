@@ -109,10 +109,14 @@ function empirical_system(name::AbstractString, dir::AbstractString; host = geth
         r = rec("example1.lanford")
         c = certified_sigma2(pick(r, d -> d["obs"] == obs))
         fn = rec("example1.functions_$obs")
-        hk = parse.(Float64, [d["h_k"] for d in last(read_record(fn))])   # Chebyshev in t = 2x - 1
-        φk = obs == "x2" ? [3 / 8, 1 / 2, 1 / 8] : chebcoeffs(t -> -Base.cospi(t), 64)
+        # orthonormal Legendre coefficients of h_N in t = 2x - 1 (example 1), and those of
+        # Π_Nφ: μ_N = ⟨φ, h_N⟩ = Σ_k b_k(φ) h_k
+        hk = parse.(Float64, [d["h_k"] for d in last(read_record(fn))])
+        bφ = obs == "x2" ? Float64.(mid.(_phi_coefficients(BigFloat))) :
+                            Float64.(mid.(lanford_cos_observable(length(hk) - 1, 4.295).b))
         φ = obs == "x2" ? (x -> x * x) : (x -> Base.cospi(2x))
-        return (step = (x, rng) -> lanford_step(x), φ = φ, x0 = rand, μN = ell_product(hk, φk),
+        return (step = (x, rng) -> lanford_step(x), φ = φ, x0 = rand,
+                μN = sum(bφ[k] * hk[k] for k in eachindex(bφ)),
                 σ2cert = c.mid, σ2rad = c.rad, σ2centre = c.centre, files = (r, fn))
     elseif startswith(name, "noise_xi")
         ξ = parse(Float64, name[9:end])
@@ -125,7 +129,7 @@ function empirical_system(name::AbstractString, dir::AbstractString; host = geth
     elseif name == "doubling"
         r = rec("example2.doubling")
         c = certified_sigma2(last(read_record(r)))
-        fn = rec("example2.functions_os$(c.row["oversample"])")
+        fn = rec("example2.functions")
         return (step = (y, rng) -> doubling_step(y), φ = y -> Base.cospi(2y), x0 = rand,
                 μN = _fourier_mean(fn, 1), σ2cert = c.mid, σ2rad = c.rad, σ2centre = c.centre, files = (r, fn))
     elseif name == "unimodal_xi0.1"
@@ -287,29 +291,40 @@ end
 
 The midpoint `Q` of the discretised operator of the system `name` ([`empirical_system`](@ref))
 at `N`, its fixed point `h`, multiplication by ``φ`` and the functional ``v \\mapsto \\ell(φv)``,
-in the floating-point type `T`: for Lanford's map the Chebyshev matrix of
-[`chebyshev_operator`](@ref) at ``ρ = 15/4``, with ``φ`` its coefficients (``\\cos 2πx`` by its
-interpolant of degree `N`); for the others the Fourier matrices of examples 2 to 4, with
+in the floating-point type `T`: for Lanford's map the Legendre Galerkin matrix of example 1
+(`galerkin_matrix_from_chebyshev` at the geometry ``(r, ρ, R) = (4.25, 4.295, 4.743)``), with
+``v \\mapsto Π_N(φv)`` and ``\\ell(φv) = \\langle v, Π_Nφ\\rangle`` on orthonormal Legendre coefficients
+(``φ = x^2`` exactly, ``\\cos 2πx`` through [`lanford_cos_observable`](@ref)); for the doubling map
+the exact matrix of [`doubling_bessel_matrix`](@ref); for the others the Fourier matrices of
+examples 3 and 4, with
 ``φ = \\cos 2πy`` (the sign of ``φ`` for the unimodal map does not enter the ``C(k)``, which are
 quadratic in it). Also `t`, the seconds taken by the matrix. These are not enclosures.
 """
 function correlation_operator(name::AbstractString, N::Integer; T = BigFloat)
     if name in ("lanford_x2", "lanford_cos")
-        Dbig = mod1_dynamic(x -> 2 * x + 0.5 * x * (1 - x); T = T)
-        t = @elapsed QL = chebyshev_operator(Dbig, 3.75, N; T = T)
-        Q = mid.(QL)
-        solve, ellv = _meanzero_solver(Q)
-        h = solve(Q[2:end, 1])
-        h[1] = one(T) - sum(ellv[2:end] .* h[2:end])
-        φc = name == "lanford_x2" ? T[3 // 8, 1 // 2, 1 // 8] : chebcoeffs(x -> -Base.cospi(x), N; T = T)
-        mulφ(v) = cheb_product(φc, v)[1:N+1]
-        ellφ(v) = (w = mulφ(v); sum(ellv[k] * w[k] for k = 1:N+1))
+        D = mod1_dynamic(x -> 2x + x * (1 - x) / 2; full_branch = true, T = T,
+                         ϵ = T(2)^(-round(Int, 0.9precision(T))), max_iter = 400)
+        G = EllipseGeometry(4.25, 4.295, 4.743)
+        C = certify_compatibility(G, D)
+        t = @elapsed A = galerkin_matrix_from_chebyshev(Legendre(N, G; T = T), D, C; Nprime = 2N)
+        Q = Matrix{T}(A.c)
+        h = [one(T); (I - Q[2:end, 2:end]) \ Q[2:end, 1]]          # ℓ(h) = h_0 = 1
+        iv(v) = [interval(T, x) for x in v]
+        if name == "lanford_x2"
+            b = mid.(_phi_coefficients(T))
+            mulφ = v -> mid.(_times_phi(iv(v))[1:N+1])
+        else
+            ob = lanford_cos_observable(N, G.ρ; T = T)
+            b = mid.(ob.b)
+            mulφ = v -> mid.(ob.prodΠ(iv(v)))
+        end
+        ellφ(v) = sum(b[k] * v[k] for k in eachindex(b))
         return (Q = Q, h = h, mulφ = mulφ, ellφ = ellφ, t = t)
     end
     t = @elapsed QI = if startswith(name, "noise_xi")
         lanford_noise_matrix(N, parse(Float64, name[9:end]); T = T)
     elseif name == "doubling"
-        circle_map_matrix(doubling_map, doubling_strip, N; T = T)
+        doubling_bessel_matrix(N; T = T)
     elseif name == "unimodal_xi0.1"
         unimodal_noise_matrix(3.5, 1, 0.1, N; oversample = 1024, T = T)
     else

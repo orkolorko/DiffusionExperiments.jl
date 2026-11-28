@@ -15,7 +15,7 @@
 #   - nothing here may depend on a file that only exists on one machine
 #
 docs/literate/example1.jl  : example1.lanford.tsv, example1.functions_x2.tsv, example1.functions_cos.tsv
-docs/literate/example2.jl  : example2.doubling.tsv, example2.functions_os8.tsv
+docs/literate/example2.jl  : example2.doubling.tsv, example2.functions.tsv
 docs/literate/example3.jl  : example3.lanford_noise.tsv, example3.functions_xi0.1.tsv, example3.functions_xi0.02.tsv
 docs/literate/example4.jl  : example4.unimodal.tsv, example4.functions_a3.5_b1.0_xi0.1_os1024.tsv, example4.functions_a3.5_b1.0_xi0.1_os8192.tsv
 docs/literate/example5.jl  : example5.logistic_noise.tsv, example5.galerkin_T_a2.0_b0.915_K512_os1024.jls (cache)
@@ -24,4 +24,4 @@ docs/literate/example7.jl  : example7.correlation_bias.tsv, example7.batch_vs_ex
 docs/literate/example8.jl  : example8.float_cycles.tsv
 docs/literate/example9.jl  : example9.moments.tsv, example9.histograms.tsv
 docs/literate/example10.jl : example10.logistic_scan.tsv
-plots/figures.jl           : ~/Write/Diffusion/images/bound_vs_N.pdf, density_poisson.pdf, birkhoff_histograms.pdf
+docs/literate/figures.jl   : ~/Write/Diffusion/images/bound_vs_N.pdf, density_poisson.pdf, birkhoff_histograms.pdf
