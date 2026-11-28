@@ -79,14 +79,27 @@ end
 # and ||phi^ h||_s themselves, phi^ = phi - mu.  `φw` and `φinf` are ||phi|| and
 # ||phi||_inf; the defaults are those of phi = cos 2 pi x in L^2 of the circle, and the
 # Legendre scheme passes its own (LegendreCaseI.jl).  E_III = 0 and k_N = 0 throughout.
+#
+# With `kN` (a bound on ||phi - phi_N||, for an observable not in U_N), also `hNinf` >=
+# ||h_N||_inf and `φNw` = ||phi_N||: the k_N terms of thm:main enter c_N, Delta_N (with
+# P_w = 1) and E_2.  E_III = 0 still, which needs Pi_N orthogonal for <., .>.
 function _fourier_total(d, ::Type{T}, KN, δN, Rs, hs, Mφ;
                         φhs = Mφ * hs, φhats = (Mφ + interval(T, 1)) * hs,
-                        φw = sqrt(interval(T, 1) / 2), φinf = interval(T, 1)) where {T}
+                        φw = sqrt(interval(T, 1) / 2), φinf = interval(T, 1),
+                        kN = nothing, hNinf = nothing, φNw = nothing) where {T}
     dN = d.Rbar * (δN * hs + d.εN)
-    cN = φw * dN
-    ΔN = KN * φhs + φinf * dN + cN * (d.hNw + dN) + d.μabs * dN
+    if kN === nothing
+        cN = φw * dN
+        ΔN = KN * φhs + φinf * dN + cN * (d.hNw + dN) + d.μabs * dN
+        EP = 2 * φw * d.Rbar * (δN * Rs * φhats + ΔN + d.rnorm)
+        E2 = φinf * φw * dN
+        Eμ = cN * (2d.μabs + cN)
+        return (dN = dN, EP = EP, E2 = E2, Eμ = Eμ, total = EP + E2 + Eμ)
+    end
+    cN = φw * dN + d.hNw * kN
+    ΔN = KN * φhs + (φinf * dN + hNinf * kN) + cN * (d.hNw + dN) + d.μabs * dN
     EP = 2 * φw * d.Rbar * (δN * Rs * φhats + ΔN + d.rnorm)
-    E2 = φinf * φw * dN
+    E2 = φinf * φw * dN + hNinf * kN * (φw + φNw)
     Eμ = cN * (2d.μabs + cN)
     return (dN = dN, EP = EP, E2 = E2, Eμ = Eμ, total = EP + E2 + Eμ)
 end

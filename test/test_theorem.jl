@@ -78,6 +78,24 @@ Rs = ((1 - b.A + b.B) * Rb * ((1 - b.A) + b.δN) / D + 1) / (1 - b.A)
 @test theorem_bound_fourier_strip(doubling_bessel_matrix(4; T = T), [], 1.3).best === nothing
         end
 
+        @testset "cos 2πx for Lanford in the Legendre scheme" begin
+            ob = lanford_cos_observable(24, 4.295; T = T)
+            # the Chebyshev series in t = 2x - 1 reproduces -cos(πt), within the tail
+            for t in (-0.7, 0.0, 0.3, 1.0)
+                v = sum(ob.c[k+1] * cos(k * acos(iv(t))) for k = 0:24)
+                @test abs(mid(v) + cos(big(pi) * t)) <= sup(ob.kN) + 1e-60
+            end
+            # Legendre coefficients against the Chebyshev ones through the inverse change of
+            # basis, and the L² norm of φ_N against ||φ|| = 2^{-1/2} (Parseval, up to the tail)
+            @test abs(mid(ob.φNw) - 1 / sqrt(big(2))) < 1e-15
+            # Π_N(φ_N · 1) = φ_N, and ⟨φ_N, 1⟩ = ∫ cos 2πx = 0
+            one_ = [k == 0 ? iv(1) : iv(0) for k = 0:24]
+            p = ob.prodΠ(one_)
+            @test maximum(abs(mid(p[k]) - mid(ob.b[k])) for k = 1:25) < 1e-60
+            @test abs(mid(ob.b[1])) <= sup(ob.kN)
+            @test isfinite(sup(ob.Mφρ)) && sup(ob.Mφρ) > 1
+        end
+
         @testset "mean-zero resolvent of the zero operator" begin
             # Q = 0 on U^0: (I - Q)^{-1} = I, of norm 1 in any norm
             for d in ([iv(3)^k for k = 0:8], [k == 0 ? iv(2) : iv(1) for k = 0:8])
