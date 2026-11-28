@@ -19,6 +19,7 @@ using BallArithmetic: BallMatrix
 using LinearAlgebra
 using FFTW, GenericFFT
 using Printf
+using CertifiedRecords: fmt_upper, Upper
 
 const SCRIPT = splitext(basename(@__FILE__))[1]
 const HOST = gethostname()
@@ -43,15 +44,16 @@ logf = joinpath(OUT, "$SCRIPT.$(de_commit[1:7]).$HOST.log")
 tsv = joinpath(OUT, "$SCRIPT.$(de_commit[1:7]).$HOST.tsv")
 log = open(logf, "w")
 say(args...) = (println(args...); println(log, args...); flush(stdout); flush(log))
-up(x) = @sprintf("%.6e", BigFloat(sup(x)))
-lo(x) = @sprintf("%.6e", BigFloat(inf(x)))
+# bounds are written rounded outward: fmt_upper for upper bounds, Float64 rounded down for lower ones
+up(x) = fmt_upper(x)
+lo(x) = string(Float64(BigFloat(inf(x)), RoundDown))
 
 t_start = time()
 say("scripts/$SCRIPT.jl, DiffusionExperiments ", de_commit)
 say("RigorousInvariantMeasures ", rim_commit)
 say("host ", HOST, ", Julia threads ", Threads.nthreads(), ", BLAS threads ", BLAS.get_num_threads())
 say("r = $R0, ρ = $RHO, R = $R1 (free choices), N = $N, N' = $NPRIME, $PREC bits")
-say("pending statements (src/LegendreCaseI.jl): (a) L¹-aux Lasota–Yorke, (b) V(f) = ||f - ℓ(f)𝟙||_ρ, (c) ||M_φ||_s ≤ ||M_φ||_ρ + 2")
+say("statements: cor:legendre-LY-L1, lem:legendre-two-norms, lem:legendre-multiplication, lem:legendre-deltaN, prop:bridge (app:legendre and app:bridge of the paper)")
 
 f = x -> 2x + x * (1 - x) / 2
 ϵ = BigFloat(2)^(-round(Int, 0.9PREC))
@@ -77,13 +79,13 @@ for (name, v) in (("M", res.M), ("A_M", res.A), ("B'_M", res.Bp), ("B", res.B), 
 end
 say("σ̂²_N = ", res.σ2)
 σmid = mid(res.σ2)
-rad = sup(res.total) + sup(res.σ2 - σmid)
-say("σ²(x²) ∈ ", string(σmid), " ± ", @sprintf("%.3e", rad))
+rad = sup(res.total + (res.σ2 - σmid))   # outward: total + half-width of the enclosure of σ̂²
+say("σ²(x²) ∈ ", string(σmid), " ± ", fmt_upper(Upper(rad)))
 open(tsv, "w") do io
     println(io, "N\tNprime\tprec\tr\trho\tR\tM\tRbar\tdeltaN\tDN\tR_s\th_s\teps_N\tr_norm\td_N\ttotal\tsigma2_mid\tradius")
     println(io, join((N, NPRIME, PREC, R0, RHO, R1, res.M, up(res.Rbar), up(res.δN), lo(res.DN), up(res.Rs),
                       up(res.hs), up(res.εN), up(res.rnorm), up(res.dN), up(res.total),
-                      string(σmid), @sprintf("%.6e", rad)), '\t'))
+                      string(σmid), fmt_upper(Upper(rad))), '\t'))
 end
 say(@sprintf("wall time %.1f s", time() - t_start))
 close(log)
