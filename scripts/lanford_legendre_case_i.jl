@@ -91,5 +91,13 @@ open(tsv, "w") do io
                       up(res.hs), up(res.εN), up(res.rnorm), up(res.dN), up(res.total),
                       string(σmid), fmt_upper(Upper(rad))), '\t'))
 end
+# the coefficients of h_N and ũ on the orthonormal Legendre basis e_k = (2k+1)^{1/2}P_k(2x - 1),
+# midpoints only, for the figure
+open(joinpath(OUT, "$SCRIPT.$(OBS === :x2 ? "" : "cos.")functions.N$N.$(de_commit[1:7]).$HOST.tsv"), "w") do io
+    println(io, "k\th_k\tu_k")
+    for k = 0:N
+        println(io, k, "\t", Float64(mid(res.hN[k+1])), "\t", Float64(mid(res.ut[k+1])))
+    end
+end
 say(@sprintf("wall time %.1f s", time() - t_start))
 close(log)
