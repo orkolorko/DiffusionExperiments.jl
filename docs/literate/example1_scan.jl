@@ -1,7 +1,10 @@
-# Lanford's map, Legendre scheme, case (i) with L¹ aux (src/LegendreCaseI.jl): a search over
-# the free ellipse parameters (r, ρ, R) for the bound of thm:main at N = NFIN.
+# # Example 1, the geometry: a search over ``(r, \rho, R)``
 #
-#   NREF=128 NFIN=512 julia --project=. -t 16 scripts/lanford_legendre_case_i_scan.jl
+# Lanford's map in the Legendre scheme, case (i) (src/LegendreCaseI.jl): a search over the
+# free ellipse parameters ``(r, \rho, R)`` of `example1.jl` for the bound of thm:main at
+# ``N = `` `NFIN`.
+#
+#     NREF=128 NFIN=512 julia --project=. -t 16 docs/literate/example1_scan.jl
 #
 # A SEARCH, not a certificate.  For each r it certifies the compatibility of the map with a
 # provisional geometry to read R*(r), takes R = R*(r) - 1e-3, certifies (r, ρ, R) for ρ on a
@@ -10,7 +13,7 @@
 # total is then formed by _fourier_total from the discrete part at N = NREF with ε_N and
 # ||r̃|| set to zero: a proxy, which ranks the choices and certifies nothing.
 #
-# Writes ~/ResearchData/Diffusion_Data/lanford_legendre_case_i_scan.<commit>.<host>.{tsv,log}.
+# Writes ~/ResearchData/Diffusion_Data/example1_scan.<commit>.<host>.{tsv,log}.
 
 using DiffusionExperiments
 const DE = DiffusionExperiments
@@ -30,9 +33,9 @@ const NFIN = parse(Int, get(ENV, "NFIN", "512"))
 setprecision(BigFloat, 256)
 const T = BigFloat
 
-pkgdir_ = dirname(@__DIR__)
-isempty(strip(read(`git -C $pkgdir_ status --porcelain -- scripts/$SCRIPT.jl src`, String))) ||
-    error("scripts/$SCRIPT.jl or src/ is not committed as it stands; commit before running")
+pkgdir_ = pkgdir(DiffusionExperiments)
+isempty(strip(read(`git -C $pkgdir_ status --porcelain -- docs/literate/$SCRIPT.jl src`, String))) ||
+    error("docs/literate/$SCRIPT.jl or src/ is not committed as it stands; commit before running")
 de_commit = strip(read(`git -C $pkgdir_ rev-parse HEAD`, String))
 rim_commit = let m = read(joinpath(pkgdir_, "Manifest.toml"), String)
     match(r"repo-rev = \"([0-9a-f]+)\"", split(m, "[[deps.RigorousInvariantMeasures]]")[2]).captures[1]
@@ -43,7 +46,7 @@ tsv = joinpath(OUT, "$SCRIPT.$(de_commit[1:7]).$HOST.tsv")
 log = open(logf, "w")
 say(args...) = (println(args...); println(log, args...); flush(stdout); flush(log))
 t_start = time()
-say("scripts/$SCRIPT.jl, DiffusionExperiments ", de_commit)
+say("docs/literate/$SCRIPT.jl, DiffusionExperiments ", de_commit)
 say("RigorousInvariantMeasures ", rim_commit)
 say("host ", HOST, ", Julia threads ", Threads.nthreads(), ", BLAS threads ", BLAS.get_num_threads())
 say("NREF = $NREF, NFIN = $NFIN")

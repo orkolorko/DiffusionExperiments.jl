@@ -13,9 +13,11 @@ using Literate
 const LIT = joinpath(@__DIR__, "literate")
 const MD = joinpath(@__DIR__, "src", "examples")
 const NB = joinpath(@__DIR__, "notebooks")
-## in the order of their number, example10 after example9
-const EXAMPLES = sort(filter(f -> occursin(r"^example\d+\.jl$", f), readdir(LIT));
-                      by = f -> parse(Int, match(r"\d+", f).match))
+## in the order of their number, example10 after example9, each with its companions
+## (example1_scan.jl after example1.jl), and the figures last
+const EXAMPLES = [sort(filter(f -> occursin(r"^example\d+(_\w+)?\.jl$", f), readdir(LIT));
+                       by = f -> (parse(Int, match(r"\d+", f).match), f));
+                  "figures.jl"]
 
 for f in EXAMPLES
     name = splitext(f)[1]

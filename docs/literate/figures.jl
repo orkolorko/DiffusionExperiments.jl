@@ -1,8 +1,11 @@
-# Figures for Sections 1, 5 and 6 of the paper, from the records that examples 1, 3 and 9
-# (docs/literate) write in ~/ResearchData/Diffusion_Data: for each, the newest record of the
-# host, whose name is printed. The figures go to ~/Write/Diffusion/images.
+# # Figures
 #
-#   HOST=nighthawk julia --project=plots plots/figures.jl
+# The figures of Sections 1, 5 and 6 of the paper, from the records that examples 1, 3 and 9
+# write in ~/ResearchData/Diffusion_Data: for each, the newest record of the host, whose name
+# is printed. The figures go to ~/Write/Diffusion/images; the environment is `plots`, which
+# has CairoMakie.
+#
+#     HOST=nighthawk julia --project=plots docs/literate/figures.jl
 
 using CairoMakie, CertifiedRecords, Printf
 
@@ -24,16 +27,16 @@ log10b(s) = (x = parse(BigFloat, s); Float64(log10(x)))
 set_theme!(fontsize = 11, fonts = (; regular = "TeX Gyre Pagella", bold = "TeX Gyre Pagella Bold"))
 
 # --- radius of the enclosure against N -------------------------------------------
-series = [(("example1.lanford", d -> d["obs"] == "x2"), "Lanford, x²"),
-          (("example1.lanford", d -> d["obs"] == "cos"), "Lanford, cos 2πx"),
-          (("example3.lanford_noise", d -> d["xi"] == "0.02"), "noise ξ = 0.02, cos 2πx"),
-          (("example3.lanford_noise", d -> d["xi"] == "0.1"), "noise ξ = 0.1, cos 2πx")]
+series = [(() -> rows("example1.lanford", d -> d["obs"] == "x2"), "Lanford, x²"),
+          (() -> rows("example1.lanford", d -> d["obs"] == "cos"), "Lanford, cos 2πx"),
+          (() -> rows("example3.lanford_noise", d -> d["xi"] == "0.02"), "noise ξ = 0.02, cos 2πx"),
+          (() -> rows("example3.lanford_noise", d -> d["xi"] == "0.1"), "noise ξ = 0.1, cos 2πx")]
 fig = Figure(size = (430, 300))
 ax = Axis(fig[1, 1]; xscale = log2, xlabel = "N", ylabel = "log₁₀ of the radius",
           xticks = [64, 128, 256, 512], xgridvisible = false,
           ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
 for (i, (f, lab)) in enumerate(series)
-    rs = rows(f...)
+    rs = f()
     isempty(rs) && (@warn "no rows for $lab"; continue)
     N = [parse(Int, d["N"]) for d in rs]
     y = [log10b(d["bound"]) for d in rs]
@@ -47,11 +50,21 @@ save(joinpath(OUT, "bound_vs_N.pdf"), fig)
 
 # --- h and u, observable cos 2πx --------------------------------------------------
 x = range(0, 1; length = 801)
-cheb(c, x) = (t = 2x - 1; θ = acos(clamp(t, -1, 1)); sum(c[k+1] * cos(k * θ) for k = 0:length(c)-1))
+# Σ_k c_k (2k+1)^{1/2} P_k(2x - 1), the orthonormal Legendre series, by the three-term recurrence
+function legendre_sum(c, x)
+    t = 2x - 1
+    p0, p1 = 1.0, t
+    s = c[1] + (length(c) > 1 ? c[2] * sqrt(3) * p1 : 0.0)
+    for k = 1:length(c)-2
+        p0, p1 = p1, ((2k + 1) * t * p1 - k * p0) / (k + 1)
+        s += c[k+2] * sqrt(2k + 3) * p1
+    end
+    return s
+end
 four(re, im, js, x) = sum(re[i] * cos(2π * js[i] * x) - im[i] * sin(2π * js[i] * x) for i in eachindex(js))
 
 col(rs, c) = [parse(Float64, d[c]) for d in rs]
-chebfun(prefix) = (rs = rows(prefix); (col(rs, "h_k"), col(rs, "u_k")))
+legfun(prefix) = (rs = rows(prefix); (col(rs, "h_k"), col(rs, "u_k")))
 function fourfun(prefix)
     rs = rows(prefix)
     js = [parse(Int, d["j"]) for d in rs]
@@ -59,8 +72,8 @@ function fourfun(prefix)
     return (x -> four(reh, imh, js, x)), (x -> four(reu, imu, js, x))
 end
 
-hc, uc = chebfun("example1.functions_cos")
-curves = Any[("ξ = 0", x -> cheb(hc, x), x -> cheb(uc, x))]
+hc, uc = legfun("example1.functions_cos")
+curves = Any[("ξ = 0", x -> legendre_sum(hc, x), x -> legendre_sum(uc, x))]
 for ξ in ("0.02", "0.1")
     h, u = try fourfun("example3.functions_xi$ξ") catch e; (@warn sprint(showerror, e); continue) end
     push!(curves, ("ξ = $ξ", h, u))
@@ -112,24 +125,3 @@ for (p, (name, lab)) in enumerate(hsys)
 end
 save(joinpath(OUT, "birkhoff_histograms.pdf"), fig)
 println("wrote ", joinpath(OUT, "birkhoff_histograms.pdf"))
-
-# --- Appendix app:adapted: B/(1 - A) against the target A* -------------------------
-# From the newest record of docs/literate/adapted_norms.jl: for each m, the certified upper
-# bound on B/(1 - A) at each target, and the target at which it is least, marked.
-scan = rows("adapted_norms.scan")
-fig = Figure(size = (430, 300))
-ax = Axis(fig[1, 1]; xlabel = "A*", ylabel = "log₁₀ of B/(1 − A)", xgridvisible = false,
-          ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
-for (i, m) in enumerate(sort(unique(parse.(Int, getindex.(scan, "m")))))
-    sm = filter(d -> parse(Int, d["m"]) == m, scan)
-    At = [parse(Float64, d["A_target"]) for d in sm]
-    y = [log10b(d["ratio_upper"]) for d in sm]
-    o = sortperm(At)
-    lines!(ax, At[o], y[o]; color = C[i], linewidth = 2, label = "m = $m")
-    k = argmin(y)
-    scatter!(ax, [At[k]], [y[k]]; color = C[i], marker = MK[i], markersize = 9,
-             strokecolor = :white, strokewidth = 1.5, label = "m = $m")
-end
-axislegend(ax; position = :lt, merge = true, framevisible = false, labelsize = 10)
-save(joinpath(OUT, "adapted_norm_scan.pdf"), fig)
-println("wrote ", joinpath(OUT, "adapted_norm_scan.pdf"))
