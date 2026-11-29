@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "03a3c51c7d1d8da568f894dd53951b7d5929a128"
+project_hash = "7a10f5e64c632b8cf51a4e6e19a32e2d1cdedf05"
 
 [[deps.AbstractFFTs]]
 deps = ["LinearAlgebra"]
@@ -174,9 +174,9 @@ uuid = "83423d85-b0ee-5818-9007-b63ccbeb887a"
 version = "1.18.8+1"
 
 [[deps.CertifiedRecords]]
-deps = ["HTTP", "JSON", "MD5", "Printf", "SHA"]
-git-tree-sha1 = "7a9887de554aff9c60aa505263dc2b214d30ac09"
-repo-rev = "ed903549ee5f1a0e369578ce7bb69b3141d3af8d"
+deps = ["HTTP", "JSON", "LinearAlgebra", "MD5", "Printf", "SHA"]
+git-tree-sha1 = "0339ac64669c5c3bf6734eeff2630bab1d4b31d8"
+repo-rev = "4a40cb1460e41ab893a9305ad2086d11d3ba32f8"
 repo-url = "https://github.com/orkolorko/CertifiedRecords.jl.git"
 uuid = "a1382eeb-e40a-4ccf-aad2-2f06b8114ecb"
 version = "0.0.1-DEV"
