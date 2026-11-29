@@ -9,8 +9,8 @@
 # k_N = 0 for the polynomial observable φ = x² = (1/3)e_0 + (1/(2√3))e_1 + (1/(6√5))e_2.
 #
 # The inputs are those of rem:legendre-case-i: the seminorm V(f) = ||f - ℓ(f)𝟙||_ρ and K_N of
-# lem:legendre-two-norms, the Lasota–Yorke inequality of cor:legendre-LY-L1, δ_N of
-# lem:legendre-deltaN, ||M_φ||_s of lem:legendre-multiplication, and the Galerkin matrix of
+# lem:legendre-two-norms, the Lasota–Yorke inequality and δ_N of cor:legendre-LY-L1,
+# ||M_φ||_s of lem:legendre-multiplication, and the Galerkin matrix of
 # lem:legendre-galerkin (subsec:legendre-matrix).
 
 export legendre_discrete, legendre_case_i_constants, theorem_bound_legendre_case_i,
@@ -117,13 +117,13 @@ end
 The operator constants of thm:main in case (i) for the geometry of `B` and the certificate
 `C`, at degree `N` and with the bound `Rbar` on ``\bar R`` (lem:resolvent-V0):
 
-- ``M``, ``A = A_M``, ``B' = B'_M`` from `legendre_dfly_l1_smallest_M` (cor:legendre-LY-L1), and
-  ``B = A + B' + 1`` for the seminorm ``V``;
+- ``M``, ``A = A_M``, ``B' = B'_M = \sum_{j=1}^M(2j+1)ρ^j`` from `legendre_dfly_l1_smallest_M`
+  (cor:legendre-LY-L1, the Legendre case of prop:analytic), and ``B = A + B'`` for the seminorm ``V``;
 - ``K_N = ρ^{-(N+1)}(1 - ρ^{-2})^{-1/2}`` (lem:legendre-two-norms; per unit of ``V``);
 - ``M_w = W^{1/2}`` (the bound ``\|Lf\| \le W^{1/2}\|f\|`` of subsec:legendre);
 - ``\|L\|_{s\to s} \le \max\{A, 1 + B\}`` (rem:LY);
 - ``δ_N \le C_2R^{-(N+1)}(1 - R^{-2})^{-1/2} + W^{1/2}ρ^{-(N+1)}(1 - ρ^{-2})^{-1/2}``
-  (lem:legendre-deltaN, in place of lem:deltaN; `legendre_galerkin_defect`), returned as `δN`; and, for comparison only,
+  (cor:legendre-LY-L1, in place of lem:deltaN; `legendre_galerkin_defect`), returned as `δN`; and, for comparison only,
   the bound of lem:deltaN, ``K_N(\|L\|_{s\to s} + P_wM_w)``, ``P_w = 1``, as `δN_deltaN`;
 - ``D_N = (1 - A)(1 - \bar Rδ_N) - B\bar Rδ_N`` and
   ``R_s \le ((1 - A + B)\bar R((1 - A)E_{s\to w} + δ_N)/D_N + 1)/(1 - A)``,
@@ -140,13 +140,13 @@ function legendre_case_i_constants(B::Legendre, C::EllipseCompatibility, N::Inte
     G = B.geometry
     M, c = legendre_dfly_l1_smallest_M(B, C; T)
     A, Bp = c.A_M, c.Bp_M
-    BV = A + Bp + 1
+    BV = A + Bp
     ρ = interval(T, G.ρ)
     KN = legendre_l2_tail(G.ρ, N; T)
     Mw = sqrt(interval(T, C.W))
     Ls = max(A, 1 + BV)
     δN_deltaN = KN * (Ls + Mw)                                                 # lem:deltaN
-    δN = legendre_galerkin_defect(B, C, N; T)                                 # lem:legendre-deltaN
+    δN = legendre_galerkin_defect(B, C, N; T)                                 # cor:legendre-LY-L1
     Rb = Rbar isa Interval ? interval(T, inf(Rbar), sup(Rbar)) : interval(T, Rbar)
     Esw = 1 / sqrt(1 - ρ^-2)                     # E_{s->w} of lem:legendre-two-norms
     lift = two_norm_resolvent_lift(A, BV, Rb, δN; E_sw = Esw, T)                  # prop:bridge

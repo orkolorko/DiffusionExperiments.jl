@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "730d1e6db1f3237580dbfe3ef2ea52e6f590ed67"
+project_hash = "fc774657355458c2216a6d1e819dac5d999f3925"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -244,7 +244,7 @@ version = "1.18.8+1"
 [[deps.CertifiedPseudospectra]]
 deps = ["BallArithmetic", "JLD2", "LinearAlgebra", "Random", "SparseArrays"]
 git-tree-sha1 = "a713e035ae77df8ef76520af82f04d38ded9dd20"
-repo-rev = "c7233e88108c882609346c88821fe90808636b17"
+repo-rev = "c00246f925b2c73f208858ae0c38a32a631ee7a7"
 repo-url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git"
 uuid = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
 version = "0.1.0"
@@ -1768,8 +1768,8 @@ version = "1.7.1"
 
 [[deps.RigorousInvariantMeasures]]
 deps = ["Arpack", "BallArithmetic", "CertifiedPseudospectra", "FastRounding", "IntervalArithmetic", "IntervalOptimisation", "LinearAlgebra", "ProgressMeter", "SparseArrays", "StaticArrays", "TaylorSeries"]
-git-tree-sha1 = "d6de9d90814b258ddc637c83bda9e7726de46fa2"
-repo-rev = "cf45f5f2e6a5024e53688943016ef365449417f4"
+git-tree-sha1 = "02d04baf8d844aedca1d8fa609f6b67c2c6f4bc2"
+repo-rev = "6fb5e0a88b600626e5b2156de2ccbf90cbeff1a3"
 repo-url = "https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl"
 uuid = "6103b61f-200f-420b-b397-2cbeef157920"
 version = "0.3.0"

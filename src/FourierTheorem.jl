@@ -157,7 +157,7 @@ certificates of RigorousInvariantMeasures for the map that `Q` discretises, one 
 * ``A = A_M``, ``B = A_M + B'_M`` from `annulus_dfly_l1` (cor:strip-LY-L1); the ``M`` with
   ``A \ge 1`` are skipped;
 * ``K_N = e^{-2π(N+1)ρ}`` (Lemma `lem:KN-analytic`) and ``δ_N`` from
-  `annulus_galerkin_defect` (lem:strip-deltaN) with `M_w = Mw`;
+  `annulus_galerkin_defect` (cor:strip-LY-L1) with `M_w = Mw`;
 * ``D_N`` and ``R_s`` from `two_norm_resolvent_lift` with ``E_{s\to w} = 1`` (prop:bridge), skipped when ``D_N > 0`` is not certified; ``\|h\|_s`` from
   `two_norm_fixed_point_bound` (lem:h-bound);
 * ``\|M_φ\|_s \le \|φ\|_\infty + \|φ\|_{\mathcal A_ρ} = 1 + e^{2πρ}``,

@@ -28,7 +28,7 @@ CertifiedPseudospectra = {rev = "c00246f925b2c73f208858ae0c38a32a631ee7a7", url 
 BallArithmetic = {rev = "617770a5ac4d4815eb023c14bb9259df3ec2d274", url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git"}
 CertifiedRecords = {rev = "4a40cb1460e41ab893a9305ad2086d11d3ba32f8", url = "https://github.com/orkolorko/CertifiedRecords.jl.git"}
 PlateauExperiment = {rev = "a1088cef52096fb8330f48e303b1d18417c8a293", url = "https://github.com/orkolorko/PlateauExperiment.jl"}
-RigorousInvariantMeasures = {rev = "cf45f5f2e6a5024e53688943016ef365449417f4", url = "https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl"}
+RigorousInvariantMeasures = {rev = "6fb5e0a88b600626e5b2156de2ccbf90cbeff1a3", url = "https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl"}
 
 [compat]
 ArbNumerics = "1.6.3"
