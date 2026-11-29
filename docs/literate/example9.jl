@@ -1,6 +1,6 @@
 # # Example 9: the distribution of the Birkhoff sums
 #
-# Section 6 of the paper, Figure "histograms" and Table "hist-variance": the normalised Birkhoff
+# sec:empirical of the paper, fig:histograms and tab:hist-variance: the normalised Birkhoff
 # sums ``(S_n - n\mu_N)/\sqrt n`` over independent Float64 orbits started at points distributed by
 # Lebesgue measure, binned on ``[-5\sigma_{\mathrm{cert}}, 5\sigma_{\mathrm{cert}})``, and their
 # sample mean and variance against the certified ``\sigma^2``. These are estimates.
@@ -35,7 +35,7 @@ const T_START = time()
 
 # ## Parameters
 #
-# The values of Section 6: Lanford's map with ``x^2``, the perturbed doubling map, the unimodal
+# The values of sec:empirical: Lanford's map with ``x^2``, the perturbed doubling map, the unimodal
 # map and Lanford's map with noise ``\xi = 1/10``; ``10^6`` orbits; ``n`` from 10 to ``10^5``;
 # 200 bins.
 

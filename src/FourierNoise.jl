@@ -1,8 +1,8 @@
-# Theorem 4.3 (sections/error.tex) for the Fourier scheme of Appendix A, case (ii)
+# thm:main (sections/error.tex) for the Fourier scheme of app:schemes, case (ii)
 # of (H1): L = N_xi L_T on the circle, N_xi convolution with the periodised
 # Gaussian of standard deviation xi, strong space A_eta (weighted l^1 on Fourier
 # coefficients, Definition A.2), weak space L^2. The resolvent R_s is
-# Proposition B.1 with a = 0.
+# prop:bridge with a = 0.
 #
 # The matrix of Q_N = Pi_N L Pi_N is computed EXACTLY, entry by entry, for
 # T(x) = 2.5x - 0.5x^2 (Lanford's map): the Fourier coefficient of L_T e_k at j is

@@ -1,6 +1,6 @@
 # # Example 8: the cycles of the floating-point orbits of Lanford's map
 #
-# Section 6 of the paper: a Float64 orbit of Lanford's map ``T(x) = x(5 - x)/2 \bmod 1`` is an
+# sec:empirical of the paper: a Float64 orbit of Lanford's map ``T(x) = x(5 - x)/2 \bmod 1`` is an
 # orbit of a map of a finite set into itself, so it is eventually periodic. From the starting
 # points of the batch means runs of Example 6, after the same burn-in, Brent's algorithm gives
 # the transient ``\mu`` (iterates before the cycle is entered) and the period ``\lambda``.
@@ -33,7 +33,7 @@ const T_START = time()
 
 # ## Parameters
 #
-# The values of Section 6: 64 orbits in each seeding from `SEED = 20261005`, burn-in ``10^4``,
+# The values of sec:empirical: 64 orbits in each seeding from `SEED = 20261005`, burn-in ``10^4``,
 # at most ``8\cdot10^9`` evaluations per orbit.
 
 const VERIFY = get(ENV, "VERIFY", "0") == "1"

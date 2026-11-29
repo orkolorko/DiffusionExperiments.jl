@@ -5,3 +5,7 @@
 /docs/build/
 /docs/src/examples/
 /docs/notebooks/
+
+# trial scripts of the adapted-norm study, not part of the paper; kept out of git and out of the
+# dirty flag of the record headers
+/scripts/trials/

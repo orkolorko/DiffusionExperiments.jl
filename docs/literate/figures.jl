@@ -1,6 +1,6 @@
 # # Figures
 #
-# The figures of Sections 1, 5 and 6 of the paper, from the records that examples 1, 3 and 9
+# The figures of sec:intro, sec:examples and sec:empirical of the paper, from the records that examples 1, 3 and 9
 # write in ~/ResearchData/Diffusion_Data: for each, the newest record of the host, whose name
 # is printed. The figures go to ~/Write/Diffusion/images; the environment is `plots`, which
 # has CairoMakie.

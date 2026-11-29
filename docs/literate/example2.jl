@@ -1,8 +1,8 @@
 # # Example 2: a perturbation of the doubling map
 #
-# Section 5.2 of the paper, in the strip space of Appendix `app:schemes`: the circle map ``T(y) = 2y + \tfrac1{10}\sin 2\pi y`` with the observable
+# subsec:doubling of the paper, in the strip space of Appendix `app:schemes`: the circle map ``T(y) = 2y + \tfrac1{10}\sin 2\pi y`` with the observable
 # ``\cos 2\pi y``, Fourier scheme, case (i) of (H1), ``\mathcal B_s = \mathcal A_\eta`` with
-# ``\|f\|_s = \|f\|_{L^1} + V(f)``, weak space ``L^2``, resolvent from Proposition B.1.
+# ``\|f\|_s = \|f\|_{L^1} + V(f)``, weak space ``L^2``, resolvent from prop:bridge.
 #
 #     julia --project=. -t 16 docs/literate/example2.jl
 #
@@ -14,7 +14,7 @@
 #   RigorousInvariantMeasures for the geometry ``(r, \rho, R)``, ``r = \rho - 10^{-4}``, ``R`` just
 #   below the certified ``\min_{\partial S_r}|\operatorname{Im}T|``;
 # - `doubling_weak_bound`: ``M_w \ge \|L\|_{L^2\to L^2}``;
-# - `theorem_bound_fourier_strip`: every input of Theorem 4.3 at one ``N``, for each
+# - `theorem_bound_fourier_strip`: every input of thm:main at one ``N``, for each
 #   certificate and ``M``, from `annulus_dfly_l1`, `annulus_galerkin_defect`,
 #   `two_norm_resolvent_lift` and `two_norm_fixed_point_bound` of RigorousInvariantMeasures,
 #   and the pair with the smallest bound.
@@ -71,7 +71,7 @@ const CERTS = VERIFY ? nothing : doubling_annulus_certificates(RHOS)
 VERIFY || @printf("#   %d geometries certified, rho from %.2f to %.2f\n", length(CERTS),
                   first(CERTS).G.ρ, last(CERTS).G.ρ)
 
-# ## Stage 2: Theorem 4.3 at each N
+# ## Stage 2: thm:main at each N
 #
 # One matrix per ``N``; the search over ``(\eta, M)`` keeps the pair with the smallest bound,
 # which is recorded with its constants and the enclosure
@@ -132,7 +132,7 @@ else
                                   write_endpoint(inf(enc))[1], write_endpoint(sup(enc))[1],
                                   precision(inf(enc)), precision(sup(enc)), r.nfeasible,
                                   round(tm; digits = 1), round(tb; digits = 1)])
-        # the Fourier coefficients of h_N and u~ at the largest N, for Section 6 and the
+        # the Fourier coefficients of h_N and u~ at the largest N, for sec:empirical and the
         # figures; midpoints only
         if N == maximum(NLIST)
             open(joinpath(OUT, "$SCRIPT.functions.$COMMIT.$HOST.tsv"), "w") do io

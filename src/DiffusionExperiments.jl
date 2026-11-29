@@ -14,16 +14,14 @@ using PlateauExperiment: PlateauExperiment
 using FFTW   # activates the FFTWExt extension of RigorousInvariantMeasures (FourierAdjoint assembly)
 const RIM = RigorousInvariantMeasures
 
-# The content of the paper (~/Write/Diffusion): the constants of Appendix C and
-# the evaluator of Theorem 4.3 for the Chebyshev and the Fourier schemes, and the
-# aliasing bound of the Fourier matrix of an analytic circle map. The operator, its
-# Bernstein geometry and the verified SVD come from RigorousInvariantMeasures and
-# BallArithmetic.
-include("ChebyshevPoisson.jl")
+# The content of the paper (~/Write/Diffusion): the evaluator of thm:main for the Legendre
+# scheme of app:legendre and the Fourier scheme of app:schemes, the exact Fresnel matrix of
+# Lanford's map with noise, the maps of the examples, and the estimators of sec:empirical.
+# The operators, the geometries, the Lasota-Yorke constants and the verified singular values
+# come from RigorousInvariantMeasures and BallArithmetic.
 include("FourierTheorem.jl")
 include("LegendreCaseI.jl")
 include("FourierNoise.jl")
-include("AnalyticCircleMap.jl")
 include("Systems.jl")
 include("Empirical.jl")
 include("Summary.jl")

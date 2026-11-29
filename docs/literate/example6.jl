@@ -1,6 +1,6 @@
 # # Example 6: batch means against the certified values
 #
-# Section 6 of the paper, Table "empirical": the batch means estimator of ``\sigma^2`` from
+# sec:empirical of the paper, tab:empirical: the batch means estimator of ``\sigma^2`` from
 # floating-point orbits, compared with the certified enclosures of Examples 1 to 4. These are
 # estimates, not enclosures; the certified values enter only as the reference.
 #
@@ -45,7 +45,7 @@ const T_START = time()
 
 # ## Parameters
 #
-# The runs of Table "empirical": Lanford's map with ``x^2`` and ``\cos 2\pi x`` in Float64 and
+# The runs of tab:empirical: Lanford's map with ``x^2`` and ``\cos 2\pi x`` in Float64 and
 # 128-bit arithmetic, the noisy Lanford map for ``\xi = 1/10`` and ``1/50`` in Float64;
 # ``10^{10}`` iterates in 64 orbits after ``10^4`` of burn-in, ``M`` from ``10^2`` to ``10^6``, so
 # that each orbit has ``1.56\cdot10^8`` iterates, a multiple of the largest ``M``.

@@ -1,9 +1,9 @@
 # # Example 4: a unimodal map with additive Gaussian noise
 #
-# Section 5.4 of the paper: ``T_{\alpha,\beta}(x) = \beta - (1 + \beta)|x|^\alpha`` on
+# subsec:noise of the paper: ``T_{\alpha,\beta}(x) = \beta - (1 + \beta)|x|^\alpha`` on
 # ``[-1,1]``, reduced modulo 2, with additive Gaussian noise of standard deviation ``\xi``,
 # observable ``\varphi(x) = \cos\pi x``, in the Fourier scheme, case (ii) of (H1): strong space
-# ``\mathcal A_\eta``, resolvent from Proposition B.1, at the strip width ``\eta`` that gives
+# ``\mathcal A_\eta``, resolvent from prop:bridge, at the strip width ``\eta`` that gives
 # the smallest bound.
 #
 #     julia --project=. -t 16 docs/literate/example4.jl
@@ -15,7 +15,7 @@
 # - `gaussian_L2`: ``M_w \ge \|\rho_{\xi/2}\|_{L^2}``, which bounds ``\|N_\xi L_T\|_{L^2\to L^2}``;
 # - `unimodal_noise_matrix`: the matrix of ``N_\xi L_T`` from the Galerkin matrix of
 #   PlateauExperiment, aliasing included, from ``N'`` samples;
-# - `theorem_bound_fourier_noise`: every input of Theorem 4.3 at one ``N``, for each ``\eta``
+# - `theorem_bound_fourier_noise`: every input of thm:main at one ``N``, for each ``\eta``
 #   of a grid.
 #
 # Three modes, chosen by what is on disk:
@@ -38,7 +38,7 @@ const T_START = time()
 
 # ## Parameters
 #
-# The values of Section 5.4: ``\alpha = 3.5``, ``\beta = 1``, ``\xi = 1/10``, ``N = 32, 64, 128``,
+# The values of subsec:noise: ``\alpha = 3.5``, ``\beta = 1``, ``\xi = 1/10``, ``N = 32, 64, 128``,
 # ``N' = 1024N`` and ``8192N`` samples, 256 bits, ``\eta`` on the grid ``0.01, \dots, 15``. The map
 # is ``T_{\alpha,\beta}`` for the rationals nearest the decimals given.
 
@@ -73,7 +73,7 @@ const TAG = "a$(ALPHA)_b$(BETA)_xi$(XI)"
 const MW = sup(gaussian_L2(XI / 2; T = T))
 @printf("#   M_w <= %s\n", fmt_upper(Upper(MW)))
 
-# ## Stage 2: Theorem 4.3 at each N' and N
+# ## Stage 2: thm:main at each N' and N
 #
 # One row per ``(N', N)``, at the ``\eta`` of the grid with the smallest bound: the inputs
 # that depend on ``\eta``, and the enclosure ``[\hat\sigma^2_N - E, \hat\sigma^2_N + E]`` with its

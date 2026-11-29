@@ -1,4 +1,4 @@
-# Theorem 4.3 (sections/error.tex) for Lanford's map in the Legendre scheme, treated in
+# thm:main (sections/error.tex) for Lanford's map in the Legendre scheme, treated in
 # case (i) of (H1): the analytic space with the L¹ norm as the auxiliary norm and the
 # resolvent of the discretised operator bounded in L².
 #
@@ -8,26 +8,26 @@
 # projection, so (P0) holds, P_w = 1, R̄ = max{1, R_N} (lem:resolvent-V0), E_III = 0, and
 # k_N = 0 for the polynomial observable φ = x² = (1/3)e_0 + (1/(2√3))e_1 + (1/(6√5))e_2.
 #
-# PENDING STATEMENTS.  The draft does not yet state case (i) for the analytic space.  Three
-# inputs below rest on derivations that are not in it, and are to be checked against the
-# lemmas once written:
-#   (a) the Lasota–Yorke inequality ||Lf||_ρ ≤ A_M ||f||_ρ + B'_M ||f||_{L¹}
-#       (RigorousInvariantMeasures.legendre_dfly_l1);
-#   (b) the seminorm V(f) = ||f - ℓ(f)𝟙||_ρ, with ||f||_s = ||f||_{L¹} + V(f), for which
-#       ||f||_ρ ≤ V(f) + ||f||_{L¹} and so V(Lf) ≤ A_M V(f) + (A_M + B'_M + 1)||f||_{L¹},
-#       S₁ = (1 - ρ^{-2})^{-1/2}, S₂ = 1, and (P1) with K_N of lem:legendre-tail per unit of V;
-#   (c) ||M_φ||_s ≤ ||M_φ||_ρ + 2, from ||φf||_{L¹} ≤ ||f||_{L¹} and
-#       V(φf) ≤ ||M_φ||_ρ ||f||_ρ + ||f||_{L¹}, with ||M_φ||_ρ of the multiplication
-#       subsection of appendix-single-space.tex.
-# These are drafted, with δ_N of lem:legendre-deltaN, as lem:legendre-two-norms,
-# cor:legendre-LY-L1, lem:legendre-multiplication and lem:legendre-deltaN in
-# sections/appendix-legendre.tex of the draft, not yet reviewed.
-# Everything else is the statement it cites, as written.
+# The inputs are those of rem:legendre-case-i: the seminorm V(f) = ||f - ℓ(f)𝟙||_ρ and K_N of
+# lem:legendre-two-norms, the Lasota–Yorke inequality of cor:legendre-LY-L1, δ_N of
+# lem:legendre-deltaN, ||M_φ||_s of lem:legendre-multiplication, and the Galerkin matrix of
+# lem:legendre-galerkin (subsec:legendre-matrix).
 
 export legendre_discrete, legendre_case_i_constants, theorem_bound_legendre_case_i,
-       lanford_cos_observable
+       lanford_cos_observable, cheb_product
 
 _l2(v) = sqrt(sum(x^2 for x in v))
+
+"The coefficients of the product of two Chebyshev series, from ``T_iT_j = (T_{i+j} + T_{|i-j|})/2``."
+function cheb_product(a::AbstractVector{S}, b::AbstractVector{S}) where {S}
+    c = [zero(a[1]) for _ = 1:(length(a)+length(b)-1)]
+    @inbounds for i = 0:length(a)-1, j = 0:length(b)-1
+        t = a[i+1] * b[j+1] / 2
+        c[i+j+1] += t
+        c[abs(i - j)+1] += t
+    end
+    return c
+end
 
 # coefficient of e_{k±1} in t e_k: t e_k = α_{k+1} e_{k+1} + α_k e_{k-1}, α_k = k/((2k-1)(2k+1))^{1/2}
 _alpha(::Type{T}, k::Integer) where {T} = interval(T, k) / sqrt(interval(T, (2k - 1) * (2k + 1)))
@@ -117,9 +117,9 @@ end
 The operator constants of thm:main in case (i) for the geometry of `B` and the certificate
 `C`, at degree `N` and with the bound `Rbar` on ``\bar R`` (lem:resolvent-V0):
 
-- ``M``, ``A = A_M``, ``B' = B'_M`` from `legendre_dfly_l1_smallest_M` (pending (a)), and
-  ``B = A + B' + 1`` for the seminorm ``V`` (pending (b));
-- ``K_N = ρ^{-(N+1)}(1 - ρ^{-2})^{-1/2}`` (lem:legendre-tail; per unit of ``V``, pending (b));
+- ``M``, ``A = A_M``, ``B' = B'_M`` from `legendre_dfly_l1_smallest_M` (cor:legendre-LY-L1), and
+  ``B = A + B' + 1`` for the seminorm ``V``;
+- ``K_N = ρ^{-(N+1)}(1 - ρ^{-2})^{-1/2}`` (lem:legendre-two-norms; per unit of ``V``);
 - ``M_w = W^{1/2}`` (the bound ``\|Lf\| \le W^{1/2}\|f\|`` of subsec:legendre);
 - ``\|L\|_{s\to s} \le \max\{A, 1 + B\}`` (rem:LY);
 - ``δ_N \le C_2R^{-(N+1)}(1 - R^{-2})^{-1/2} + W^{1/2}ρ^{-(N+1)}(1 - ρ^{-2})^{-1/2}``
@@ -132,8 +132,8 @@ The operator constants of thm:main in case (i) for the geometry of `B` and the c
   ``D_N > 0`` and is returned as `nothing` otherwise;
 - ``\|h\|_s \le 1 + B/(1 - A)`` (lem:h-bound, `two_norm_fixed_point_bound`);
 - ``\|M_φ\|_ρ \le \tfrac38 + \tfrac12(ρ + \tfrac1{2ρ}) + \tfrac18(ρ^2 + \tfrac1{2ρ^2})`` (the
-  multiplication subsection of appendix-single-space.tex, as used in examples.tex) and
-  ``\|M_φ\|_s \le \|M_φ\|_ρ + 2`` (pending (c)).
+  multiplication subsection of app:legendre, as in subsec:lanford) and
+  ``\|M_φ\|_s \le \|M_φ\|_ρ + 2`` (lem:legendre-multiplication, ``\|φ\|_\infty = 1``).
 """
 function legendre_case_i_constants(B::Legendre, C::EllipseCompatibility, N::Integer, Rbar;
                                    T = BigFloat, Mφρ = nothing)

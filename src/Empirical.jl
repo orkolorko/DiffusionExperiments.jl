@@ -1,4 +1,4 @@
-# Section 6 of the paper, the empirical estimates, as the stages of examples 6 to 10 call them:
+# sec:empirical of the paper, the empirical estimates, as the stages of examples 6 to 10 call them:
 # the systems as floating-point orbits, with the mean mu_N and the certified sigma^2 read from
 # the records of examples 1 to 4; batch means over segments of an orbit; normalised Birkhoff
 # sums; the cycles of floating-point orbits; the correlations C(k) and the expected value of the
@@ -8,7 +8,7 @@
 # floating-point orbits, and the correlations are computed in floating point from the midpoint
 # of the discretised operator. The paper reports them as estimates.
 
-export lanford_step, doubling_step, unimodal_step, mod2, chebcoeffs, ell_product,
+export lanford_step, doubling_step, unimodal_step, mod2,
        certified_sigma2, empirical_system, batch_orbit, batch_means_estimate,
        normalised_birkhoff_sums, histogram_counts, brent_cycle, correlation_operator,
        correlations, expected_batch_mean, logistic_orbit
@@ -27,40 +27,6 @@ unimodal_step(x::Float64) = 1 - 2 * abs(x)^3.5
 
 "The reduction of ``z`` modulo 2 to ``[-1,1)``."
 mod2(z::Float64) = mod(z + 1, 2.0) - 1
-
-# --- Chebyshev series on [-1,1], index k+1 holding the coefficient of T_k ------------------
-
-"""
-    chebcoeffs(f, n; T = Float64) -> Vector{T}
-
-The Chebyshev coefficients of the interpolant of `f` on ``[-1,1]`` at the ``n+1`` extrema
-``\\cos(πj/n)``, by the DCT-I written as a direct sum, in the floating-point type `T`.
-"""
-function chebcoeffs(f, n::Integer; T = Float64)
-    v = [f(Base.cospi(T(j) / n)) for j = 0:n]
-    w(j) = j == 0 || j == n ? T(1) / 2 : T(1)
-    c = [2 / T(n) * sum(w(j) * v[j+1] * Base.cospi(T(j * k) / n) for j = 0:n) for k = 0:n]
-    c[1] /= 2
-    c[end] /= 2
-    return c
-end
-
-_ellT(k) = iseven(k) ? 1 / (1 - k^2) : 0.0
-
-"""
-    ell_product(a, b) -> Float64
-
-``\\ell(ab) = \\tfrac12\\int_{-1}^1 ab`` for Chebyshev series `a`, `b`, from
-``T_mT_k = (T_{m+k} + T_{|m-k|})/2`` and ``\\ell(T_k) = 1/(1 - k^2)`` for even ``k``, 0 for odd.
-"""
-function ell_product(a, b)
-    s = 0.0
-    for (i, ai) in pairs(a), (j, bj) in pairs(b)
-        m, k = i - 1, j - 1
-        s += ai * bj * (_ellT(m + k) + _ellT(abs(m - k))) / 2
-    end
-    return s
-end
 
 # --- the certified values, from the records of examples 1 to 4 -----------------------------
 
@@ -91,7 +57,7 @@ end
 """
     empirical_system(name, dir; host = gethostname()) -> NamedTuple
 
-One of the systems of Section 6, `name` one of `lanford_x2`, `lanford_cos`, `noise_xi0.1`,
+One of the systems of sec:empirical, `name` one of `lanford_x2`, `lanford_cos`, `noise_xi0.1`,
 `noise_xi0.02`, `doubling`, `unimodal_xi0.1`, with fields
 
 - `step(x, rng)`, one floating-point iterate, the noise drawn from `rng`;

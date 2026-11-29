@@ -6,9 +6,6 @@ using IntervalArithmetic: interval, inf, sup, in_interval
 using Test
 
 @testset "doubling map" begin
-    s = interval(BigFloat, 1 // 10)
-    ψ = doubling_strip(s)
-    @test in_interval(big"0.2" + sinh(big(π) / 5) / 10, ψ)
     @test in_interval(2 * big"0.25" + Base.sinpi(big"0.5") / 10, doubling_map(interval(BigFloat, 1 // 4)))
     @test doubling_step(0.25) == 0.6
 end
@@ -23,15 +20,6 @@ end
     @test occursin("written to", how3)                     # another sampling: rebuilt
     Q = unimodal_noise_matrix(2, 0.915, 0.1, 4; oversample = 8, T = Float64)
     @test size(Q) == (9, 9)
-end
-
-@testset "Chebyshev series" begin
-    c = chebcoeffs(x -> x^2, 8)                            # x^2 = (T_0 + T_2)/2
-    @test c[1] ≈ 0.5 && c[3] ≈ 0.5 && maximum(abs, c[[2; 4:end]]) < 1e-15
-    cb = chebcoeffs(x -> x^2, 8; T = BigFloat)
-    @test eltype(cb) == BigFloat && abs(cb[3] - big"0.5") < big"1e-70"
-    @test ell_product([1.0], [1.0]) == 1                   # ell(T_0 T_0) = 1
-    @test ell_product([0.0, 1.0], [0.0, 1.0]) ≈ 1 / 3      # ell(T_1^2) = (ell(T_2) + 1)/2
 end
 
 @testset "certified sigma^2 from a record" begin

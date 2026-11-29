@@ -1,4 +1,4 @@
-# The evaluators of Theorem 4.3: each exported routine run once on an input whose
+# The evaluators of thm:main: each exported routine run once on an input whose
 # answer is known, or against an independent computation.
 using Test
 using DiffusionExperiments
@@ -6,7 +6,7 @@ const DE = DiffusionExperiments
 using IntervalArithmetic
 using IntervalArithmetic: mid, radius
 using RigorousInvariantMeasures
-using GenericFFT, GenericSchur, FFTW, Symbolics
+using GenericSchur, FFTW, Symbolics
 
 @testset "theorem evaluators" begin
     setprecision(BigFloat, 256) do
@@ -22,29 +22,10 @@ using GenericFFT, GenericSchur, FFTW, Symbolics
             @test mid.(p) == T[0, 1 // 2, 0, 1 // 2]
         end
 
-        @testset "multiplication by cos 2 pi x in the weighted seminorm" begin
-            twopi = 2 * big(pi)
-            # a = (0, ..., 0, 1): the unweighted bound of the paper's earlier version
-            for m in (3, 5, 7)
-                M = multiplication_bound_sobolev([zeros(m - 1); 1.0], T)
-                old = max(1 + twopi^m, (1 + twopi)^m - twopi^m)
-                @test inf(M) <= old <= sup(M) && radius(M) < 1e-60 * old
-            end
-            # a = (3, 1): c_0 = 3(2 pi) + (2 pi)^2, c_1 = 3 + 2(2 pi), c_2 = 1, and
-            # C = min(c_1 + c_2, max(c_1/3, c_2/1))
-            M = multiplication_bound_sobolev([3.0, 1.0], T)
-            c0, c1 = 3twopi + twopi^2, 3 + 2twopi
-            @test inf(M) <= max(1 + c0, min(c1 + 1, max(c1 / 3, 1))) <= sup(M)
-            @test_throws ArgumentError DE.theorem_bound_fourier_sobolev(zeros(Complex{Interval{T}}, 3, 3), 0.5, 1.0, 1.0, [1.0, 2.0])
-        end
-
         @testset "perturbed doubling map in the strip space" begin
-            # the Bessel entries J_{k-2j}(pi j/5) against the sampled matrix with its aliasing bound
+            # the Bessel entries J_{k-2j}(pi j/5) of RigorousInvariantMeasures' doubling_bessel_matrix
             K = 8
             Qb = doubling_bessel_matrix(K; T = T)
-            Qf = circle_map_matrix(doubling_map, doubling_strip, K; N = 8K, T = T)
-            @test all(!isdisjoint_interval(real(Qb[i]), real(Qf[i])) &&
-                      !isdisjoint_interval(imag(Qb[i]), imag(Qf[i])) for i in eachindex(Qb))
             @test maximum(radius(real(x)) for x in Qb) < 1e-70
             # each row j of L is the Fourier transform of e^{-2 pi i j T}, of modulus 1: |Q_{jk}| <= 1
             @test all(inf(abs(real(x))) <= 1 for x in Qb)
@@ -72,7 +53,7 @@ Rb = max(iv(1), r.RN)
 D = (1 - b.A) * (1 - Rb * b.δN) - b.B * Rb * b.δN
 Rs = ((1 - b.A + b.B) * Rb * ((1 - b.A) + b.δN) / D + 1) / (1 - b.A)
 @test !isdisjoint_interval(Rs, b.Rs)
-# the midpoint agrees with the W^{m,1} computation of the paper, 0.2763895081575837
+# the midpoint agrees with the enclosure of tab:doubling, 0.27638950815758803...
 @test abs(mid(real(r.σ2)) - big"0.2763895081575837") < 1e-12
 # no certificate, no bound
 @test theorem_bound_fourier_strip(doubling_bessel_matrix(4; T = T), [], 1.3).best === nothing
@@ -96,14 +77,6 @@ Rs = ((1 - b.A + b.B) * Rb * ((1 - b.A) + b.δN) / D + 1) / (1 - b.A)
             @test isfinite(sup(ob.Mφρ)) && sup(ob.Mφρ) > 1
         end
 
-        @testset "mean-zero resolvent of the zero operator" begin
-            # Q = 0 on U^0: (I - Q)^{-1} = I, of norm 1 in any norm
-            for d in ([iv(3)^k for k = 0:8], [k == 0 ? iv(2) : iv(1) for k = 0:8])
-                r = DE.meanzero_resolvent_bound(zeros(Interval{T}, 9, 9), d, iv(0))
-                @test 1 <= sup(r.R) < 1 + 1e-12
-            end
-        end
-
         @testset "Fresnel entries against quadrature" begin
             # int_0^1 e^{2 pi i k x} e^{-2 pi i j T(x)} dx, T(x) = 2.5x - 0.5x^2
             Q = lanford_noise_matrix(3, 0.0)
@@ -120,22 +93,21 @@ Rs = ((1 - b.A + b.B) * Rb * ((1 - b.A) + b.δN) / D + 1) / (1 - b.A)
         end
     end
 
-    @testset "Lanford, x^2: enclosure contains Wormell's" begin
+    @testset "Lanford, x^2, Legendre scheme: the enclosure contains Wormell's value" begin
         setprecision(BigFloat, 512) do
             T = BigFloat
-            f = x -> 2 * x + 0.5 * x * (1 - x)
-            G = BernsteinGeometry(3.5, mod1_dynamic(f); T = T)
-            ρ = interval(T, 3.75)
-            Dbig = mod1_dynamic(f; T = BigFloat)
-            asm(K) = chebyshev_operator(Dbig, 3.75, K)
-            cert = single_space_certificate(asm(128), G, ρ)
-            @test sup(cert.α) < 0.01
-            φ = [interval(T, 3) / 8, interval(T, 1) / 2, interval(T, 1) / 8]
-            r = theorem_bound_chebyshev(asm(64), G, ρ, cert.Rs, φ)
+            D = mod1_dynamic(x -> 2x + x * (1 - x) / 2; full_branch = true, T = BigFloat,
+                             ϵ = BigFloat(2)^(-460), max_iter = 400)
+            G = EllipseGeometry(4.25, 4.295, 4.743)
+            C = certify_compatibility(G, D)
+            N = 128                       # tab:lanford: radius 2.3e-11 at N = 128, 5.9e29 at N = 64
+            B = Legendre(N, G; T = T)
+            A = galerkin_matrix_from_chebyshev(B, D, C; Nprime = 2N)
+            r = theorem_bound_legendre_case_i(A, B, C)
             W = big"0.3601094861991606728988241868285767492416699977972288643589778658381744031036174779814027832110836467690394108480319999606647"
-            @test sup(r.total) < 1e-30
+            @test isfinite(sup(r.total)) && sup(r.total) < 1e-9
             enclosure = interval(T, inf(r.σ2) - sup(r.total), sup(r.σ2) + sup(r.total))
-            @test issubset_interval(interval(T, W - big"6e-124", W + big"6e-124"), enclosure)
+            @test in_interval(W, enclosure)
         end
     end
 end

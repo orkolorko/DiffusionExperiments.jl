@@ -1,6 +1,6 @@
 # # Example 5: the logistic map with Gaussian noise, as a function of the noise
 #
-# Section 5.5 of the paper: the logistic map ``x \mapsto ax(1 - x)``, ``a = 3.83``, with additive
+# subsec:logistic of the paper: the logistic map ``x \mapsto ax(1 - x)``, ``a = 3.83``, with additive
 # Gaussian noise of standard deviation ``\sigma`` and the state reduced modulo 1, observable
 # ``\cos 2\pi x``. In ``y = 2x - 1`` it is ``T_{2,\beta}`` of Example 4 with
 # ``\beta = a/2 - 1 = 183/200``, with noise of standard deviation ``2\sigma``; the scheme is that
@@ -39,7 +39,7 @@ const T_START = time()
 
 # ## Parameters
 #
-# The values of Section 5.5: ``\alpha = 2``, ``\beta = 0.915``, ``K = 512``, ``N' = 1024K``,
+# The values of subsec:logistic: ``\alpha = 2``, ``\beta = 0.915``, ``K = 512``, ``N' = 1024K``,
 # ``N = 128, 256, 512``, and fourteen noise levels from ``0.2`` down to ``0.003``.
 
 const VERIFY = get(ENV, "VERIFY", "0") == "1"
@@ -73,7 +73,7 @@ const P, HOW = deterministic_matrix(ALPHA, BETA, K; oversample = OVERSAMPLE, cac
 @printf("#   T_{%g,%g}, Galerkin matrix at K = %d from %d samples, %s\n", ALPHA, BETA, K,
         OVERSAMPLE * K, HOW)
 
-# ## Stage 2: Theorem 4.3 at each sigma and N
+# ## Stage 2: thm:main at each sigma and N
 #
 # One row per ``(\sigma, N)``, at the ``\eta`` of the grid with the smallest bound, with the
 # enclosure ``[\hat\sigma^2_N - E, \hat\sigma^2_N + E]``; the ``\sigma`` are standard deviations in

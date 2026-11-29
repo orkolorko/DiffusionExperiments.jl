@@ -1,16 +1,15 @@
-# Theorem 4.3 (sections/error.tex) for the Fourier scheme of Appendix A, phi = cos 2 pi x:
+# thm:main (sections/error.tex) for the Fourier scheme of app:schemes, phi = cos 2 pi x:
 # P_w = 1, Rbar = max{1, R_N}, E_III = 0, k_N = 0. The matrix Q of Q_N = Pi_N L Pi_N is
-# an enclosure indexed by j = -N:N; it comes from FourierNoise.jl (Lanford's map with
-# noise, exact entries), from AnalyticCircleMap.jl, or from PlateauExperiment.
+# an enclosure indexed by j = -N:N, with exact entries: the Fresnel matrix of FourierNoise.jl
+# (Lanford's map with noise), doubling_bessel_matrix of RigorousInvariantMeasures (the
+# perturbed doubling map), or the matrices of PlateauExperiment (the unimodal map with noise).
 #
-#   case (ii), A_eta:   theorem_bound_fourier_noise(Q, xi, etas, Mw)
-#   case (i),  W^{m,1}: theorem_bound_fourier_sobolev(Q, A, B, Mw, a)
-#   case (i),  A_eta with L^1 aux: theorem_bound_fourier_strip(Q, etas, gain, Mw)
+#   the noisy examples, A_eta:                      theorem_bound_fourier_noise(Q, xi, etas, Mw)
+#   the perturbed doubling map, A_rho with L^1 aux: theorem_bound_fourier_strip(Q, certs, Mw)
 #
-# All three share _fourier_discrete, which computes everything that lives in U_N.
+# Both share _fourier_discrete, which computes everything that lives in U_N.
 
-export theorem_bound_fourier_noise, theorem_bound_fourier_sobolev, theorem_bound_fourier_strip,
-       multiplication_bound_sobolev
+export theorem_bound_fourier_noise, theorem_bound_fourier_strip
 
 const CI{T} = Complex{Interval{T}}
 
@@ -20,7 +19,7 @@ _norm2(v::AbstractVector{<:CI{T}}) where {T} = sqrt(sum(real(z)^2 + imag(z)^2 fo
 @doc raw"""
     _fourier_discrete(Q) -> NamedTuple
 
-The inputs of Theorem 4.3 computed in ``U_N`` for ``φ = \cos 2πx``: ``h_N`` (fixed point
+The inputs of thm:main computed in ``U_N`` for ``φ = \cos 2πx``: ``h_N`` (fixed point
 of the midpoint matrix, ``\hat h_0 = 1``) and ``ε_N``; ``R_N`` on
 ``U_N^0 = \operatorname{span}\{e_j : j \ne 0\}``, the verified SVD of the Float64 midpoint
 lifted to the enclosure by the Banach lemma; ``μ_N``, ``g_N``, the computed solution
@@ -74,7 +73,7 @@ function _fourier_discrete(Q::AbstractMatrix{CI{T}}) where {T}
             μN = μN, hN = hN, ut = ut, hNw = _norm2(hN), μabs = _absc(μN))
 end
 
-# The bound of Theorem 4.3 from the discrete part d and the operator constants:
+# The bound of thm:main from the discrete part d and the operator constants:
 # K_N, delta_N, R_s, ||h||_s, ||M_phi||_s; or, with the keywords, the bounds on ||phi h||_s
 # and ||phi^ h||_s themselves, phi^ = phi - mu.  `φw` and `φinf` are ||phi|| and
 # ||phi||_inf; the defaults are those of phi = cos 2 pi x in L^2 of the circle, and the
@@ -107,13 +106,13 @@ end
 @doc raw"""
     theorem_bound_fourier_noise(Q, ξ, ηs, Mw) -> NamedTuple
 
-Theorem 4.3 for ``φ = \cos 2πx`` with the Fourier scheme, case (ii):
+thm:main for ``φ = \cos 2πx`` with the Fourier scheme, case (ii):
 ``\|f\|_s = \|f\|_{L^1} + V(f)``, ``V(f) = \sum_{j\ne0}e^{2π|j|η}|\hat f_j|``,
 ``A = 0``, ``B = V(ρ_ξ)`` (``ξ`` the standard deviation on the circle of length 1),
-``S_1 = S_2 = 1``, ``E_{s\to w} = 1``; ``\|h\|_s \le 1 + B`` (Lemma 2.8,
+``S_1 = S_2 = 1``, ``E_{s\to w} = 1``; ``\|h\|_s \le 1 + B`` (lem:h-bound,
 `two_norm_fixed_point_bound` of RigorousInvariantMeasures), ``\|L\|_{s\to s} \le 1 + B``
 (rem:LY), ``δ_N \le K_N(1 + B + M_w)`` with ``K_N = e^{-2π(N+1)η}`` (lem:deltaN), and ``R_s``
-from Proposition B.1 (`two_norm_resolvent_lift` with ``A = 0``, ``E_{s\to w} = 1``);
+from prop:bridge (`two_norm_resolvent_lift` with ``A = 0``, ``E_{s\to w} = 1``);
 ``\|M_φ\|_s \le 1 + e^{2πη}``. `ηs` is a list of strip widths; the bound is returned for each.
 
 The norm used to be ``\|f\|_{L^2} + V(f)``, with ``\|h\|_s \le 2B + 1``,
@@ -145,107 +144,10 @@ function theorem_bound_fourier_noise(Q::AbstractMatrix{CI{T}}, ξ::Real, ηs, Mw
 end
 
 @doc raw"""
-    theorem_bound_fourier_sobolev(Q, A, B, Mw, a; C = nothing) -> NamedTuple
-
-Theorem 4.3 for ``φ = \cos 2πx`` with the Fourier scheme, case (i), ``\mathcal B_s = W^{m,1}``,
-``m = `` `length(a)`, with the weighted seminorm ``V(f) = \sum_{j=1}^m a_j\|f^{(j)}\|_{L^1}``,
-``a_m = 1``, ``a_j \ge 0``, and ``\|f\|_s = \|f\|_{L^2} + V(f)`` (Section `subsec:doubling`).
-`A`, `B` are the constants of ``V(Lf) \le AV(f) + B\|f\|_{L^1}`` in that seminorm, ``A < 1``,
-as `doubling_constants` returns them with their weights; `Mw` bounds ``\|L\|_{L^2\to L^2}``.
-
-Since ``\|f^{(r)}\|_{L^1} \le \|f^{(m)}\|_{L^1} \le V(f)`` for ``1 \le r \le m`` on the circle,
-``S_1 = S_2 = 1`` and ``K_N = (2/(2m-1))^{1/2}(2π)^{-m}N^{-(m-1/2)}`` (Lemma `lem:KN-sobolev`)
-holds per unit of ``V``.  Then ``\|h\|_s \le 2B/(1 - A) + 1`` (Lemma 2.8),
-``\|L\|_{s\to s} \le \max\{A, M_w + B\}``, ``δ_N \le K_N(\|L\|_{s\to s} + M_w)`` (Lemma
-`lem:deltaN`), ``R_s`` from Proposition B.1.  For ``\|M_φ\|_s``, the Leibniz rule with
-``\|φ^{(r)}\|_\infty = (2π)^r`` gives ``V(φf) \le c_0\|f\|_{L^1} + \sum_{i=1}^m c_i\|f^{(i)}\|_{L^1}``,
-``c_i = \sum_{j=\max(i,1)}^m a_j\binom ji(2π)^{j-i}``, and ``\|φf\|_{L^2} \le \|f\|_{L^2}``, so
-``\|M_φ\|_s \le \max\{1 + c_0, C\}`` with ``C`` the smaller of ``\sum_{i\ge1}c_i`` (from
-``\|f^{(i)}\|_{L^1} \le V(f)``) and ``\max_{i\ge1}c_i/a_i`` (from ``a_i\|f^{(i)}\|_{L^1} \le V(f)``,
-when every ``a_i > 0``).  For ``a = (0, …, 0, 1)`` this is
-``\max\{1 + (2π)^m, (1 + 2π)^m - (2π)^m\}``.  All of it in interval arithmetic of type `T`
-from the exact `Float64` weights.
-
-With `C` the coefficient matrix of the map (`doubling_coefficient_matrix(m)`, upper bounds
-``c_{j,i}`` with ``\|(Lf)^{(j)}\|_{L^1} \le \sum_i c_{j,i}\|f^{(i)}\|_{L^1}``), the norms
-of ``h`` are also bounded directly.  From ``h = Lh`` and ``\|h\|_{L^1} = 1``,
-``(1 - c_{j,j})\|h^{(j)}\|_{L^1} \le \sum_{i<j}c_{j,i}\|h^{(i)}\|_{L^1}``, so
-``\|h^{(j)}\|_{L^1} \le x_j`` with ``x_0 = 1``, ``x_j = \sum_{i<j}c_{j,i}x_i/(1 - c_{j,j})``;
-``\|h\|_{L^2} \le \|h\|_\infty \le 1 + x_1``.  Then
-``\|h\|_s \le 1 + x_1 + \sum_ja_jx_j`` and, by the Leibniz rule,
-``\|φh\|_s \le 1 + x_1 + \sum_ja_j\sum_{i\le j}\binom ji(2π)^{j-i}x_i``, and
-``\|\hatφh\|_s \le \|φh\|_s + \|h\|_s`` since ``|μ| \le \|φ\|_\infty = 1``; each is used
-where it is smaller than the bound through ``(A, B)`` and ``\|M_φ\|_s``.  The matrix must be
-the one of the map whose operator `Q` discretises; nothing here checks that.
-"""
-function theorem_bound_fourier_sobolev(Q::AbstractMatrix{CI{T}}, A::Real, B::Real, Mw::Real,
-                                       a::AbstractVector{<:Real}; C = nothing) where {T}
-    m = length(a)
-    m >= 1 || throw(ArgumentError("need at least one weight"))
-    a[end] == 1 || throw(ArgumentError("the top weight a_m must be 1, got $(a[end])"))
-    all(>=(0), a) || throw(ArgumentError("the weights must be nonnegative, got $a"))
-    d = _fourier_discrete(Q)
-    N = d.N
-    Ai, Bi, Mwi = interval(T, A), interval(T, B), interval(T, Mw)
-    sup(Ai) < 1 || error("need A < 1")
-    π_ = interval(T, π)
-    KN = sqrt(interval(T, 2) / (2m - 1)) / (2π_)^m / interval(T, N)^(interval(T, 2m - 1) / 2)
-    Ls = max(Ai, Mwi + Bi)
-    δN = KN * (Ls + Mwi)
-    DN = (1 - Ai) * (1 - d.Rbar * δN) - Bi * d.Rbar * δN
-    sup(-DN) < 0 || error("D_N not positive at N = $N")
-    Rs = ((1 - Ai + Bi) * d.Rbar * max(1 - Ai, δN) / DN + 1) / (1 - Ai)
-    hs = 2Bi / (1 - Ai) + 1
-    Mφ = multiplication_bound_sobolev(a, T)
-    φhs = Mφ * hs
-    φhats = (Mφ + 1) * hs
-    if C !== nothing
-        size(C, 1) >= m + 1 || throw(ArgumentError("C must have rows j = 0, …, $m"))
-        x = Vector{Interval{T}}(undef, m + 1)
-        x[1] = interval(T, 1)
-        for j in 1:m
-            cjj = interval(T, C[j+1, j+1])
-            sup(cjj) < 1 || error("c_{$j,$j} = $(C[j+1, j+1]) is not below 1")
-            x[j+1] = sum(interval(T, C[j+1, i+1]) * x[i+1] for i in 0:j-1) / (1 - cjj)
-        end
-        twoπ = 2 * interval(T, π)
-        hL2 = 1 + x[2]
-        hs = min(hs, hL2 + sum(interval(T, a[j]) * x[j+1] for j in 1:m))
-        φhs = min(φhs, hL2 + sum(interval(T, a[j]) * binomial(big(j), big(i)) * twoπ^(j - i) * x[i+1]
-                                 for j in 1:m for i in 0:j))
-        φhats = min(φhats, φhs + hs)
-    end
-    t = _fourier_total(d, T, KN, δN, Rs, hs, Mφ; φhs = φhs, φhats = φhats)
-    return (N = N, σ2 = d.σ2, RN = d.RN, minv = d.minv, Δ = d.Δ, εN = d.εN, rnorm = d.rnorm,
-            μN = d.μN, hN = d.hN, ut = d.ut, KN = KN, δN = δN, DN = DN, Rs = Rs, hs = hs, Mφ = Mφ,
-            φhs = φhs, φhats = φhats, dN = t.dN, EP = t.EP, E2 = t.E2, Eμ = t.Eμ, total = t.total)
-end
-
-@doc raw"""
-    multiplication_bound_sobolev(a, T = BigFloat) -> Interval{T}
-
-The bound ``\max\{1 + c_0, C\}`` on ``\|M_φ\|_s`` for ``φ = \cos 2πx`` in the weighted
-seminorm of the weights `a` of [`theorem_bound_fourier_sobolev`](@ref), whose docstring has
-the derivation.
-"""
-function multiplication_bound_sobolev(a::AbstractVector{<:Real}, ::Type{T} = BigFloat) where {T}
-    m = length(a)
-    twoπ = 2 * interval(T, π)
-    w = [interval(T, a[j]) for j in 1:m]
-    c(i) = sum(w[j] * binomial(big(j), big(i)) * twoπ^(j - i) for j in max(i, 1):m)
-    cs = [c(i) for i in 1:m]
-    C = sum(cs)
-    if all(>(0), a)
-        C = min(C, maximum(cs[i] / w[i] for i in 1:m))
-    end
-    return max(1 + c(0), C)
-end
-
-@doc raw"""
     theorem_bound_fourier_strip(Q, certs, Mw; Ms = 0:400) -> NamedTuple
 
-Theorem 4.3 for ``φ = \cos 2πx`` with the Fourier scheme, case (i) of (H1), in the strip
-space of `sections/appendix-strip.tex`: ``\mathcal B_s = \mathcal A_ρ``,
+thm:main for ``φ = \cos 2πx`` with the Fourier scheme, case (i) of (H1), in the strip
+space of `app:schemes`: ``\mathcal B_s = \mathcal A_ρ``,
 ``V(f) = \sum_{j\ne0}e^{2π|j|ρ}|\hat f_j|``, ``\|f\|_s = \|f\|_{L^1} + V(f)``, ``S_1 = S_2 = 1``,
 ``E_{s\to w} = 1``, weak space ``L^2``.  `certs` is a list of `AnnulusCompatibility`
 certificates of RigorousInvariantMeasures for the map that `Q` discretises, one per geometry
@@ -256,9 +158,8 @@ certificates of RigorousInvariantMeasures for the map that `Q` discretises, one 
   ``A \ge 1`` are skipped;
 * ``K_N = e^{-2π(N+1)ρ}`` (Lemma `lem:KN-analytic`) and ``δ_N`` from
   `annulus_galerkin_defect` (lem:strip-deltaN) with `M_w = Mw`;
-* ``D_N`` and ``R_s`` from `two_norm_resolvent_lift` with ``E_{s\to w} = 1`` (Proposition
-  B.1), skipped when ``D_N > 0`` is not certified; ``\|h\|_s`` from
-  `two_norm_fixed_point_bound` (Lemma 2.8);
+* ``D_N`` and ``R_s`` from `two_norm_resolvent_lift` with ``E_{s\to w} = 1`` (prop:bridge), skipped when ``D_N > 0`` is not certified; ``\|h\|_s`` from
+  `two_norm_fixed_point_bound` (lem:h-bound);
 * ``\|M_φ\|_s \le \|φ\|_\infty + \|φ\|_{\mathcal A_ρ} = 1 + e^{2πρ}``,
   ``\|φh\|_s \le \|M_φ\|_s\|h\|_s`` and ``\|\hatφh\|_s \le (\|M_φ\|_s + 1)\|h\|_s``.
 

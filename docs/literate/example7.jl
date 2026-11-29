@@ -1,6 +1,6 @@
 # # Example 7: the bias of batch means, from the correlations
 #
-# Section 6 of the paper, the column ``E_M`` of Table "empirical": the expected value of the batch
+# sec:empirical of the paper, the column ``E_M`` of tab:empirical: the expected value of the batch
 # means estimator centred at ``\mu``, for an orbit started from the invariant density,
 #
 # ```math
@@ -30,7 +30,7 @@
 
 using DiffusionExperiments
 using CertifiedRecords
-using GenericFFT, GenericSchur, FFTW, Symbolics   # the Chebyshev assembly needs them
+using GenericSchur, FFTW, Symbolics
 using Printf
 
 const SCRIPT = splitext(basename(@__FILE__))[1]
@@ -41,7 +41,7 @@ const T_START = time()
 
 # ## Parameters
 #
-# The values of Section 6: ``N = 64`` for Lanford's map with and without noise ``\xi = 1/10``,
+# The values of sec:empirical: ``N = 64`` for Lanford's map with and without noise ``\xi = 1/10``,
 # ``N = 128`` for ``\xi = 1/50``, and ``N = 64`` for the perturbed doubling and the unimodal map;
 # 256 bits; ``M`` from ``10^2`` to ``10^6``. A system is `name:N`.
 

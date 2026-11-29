@@ -1,6 +1,6 @@
 # # Example 1: Lanford's map
 #
-# Section 5.1 of the paper: the map ``T(x) = 2x + \tfrac12x(1-x) \bmod 1`` with the
+# subsec:lanford of the paper: the map ``T(x) = 2x + \tfrac12x(1-x) \bmod 1`` with the
 # observables ``x^2`` and ``\cos 2\pi x``, read on ``[-1,1]`` by ``t = 2x - 1``, in the
 # Legendre scheme of Appendix `app:legendre`, case (i) of (H1): strong space ``E_{\rho,2}``
 # with ``\|f\|_s = \|f\|_{L^1} + \|f - \ell(f)\|_\rho``, weak space ``L^2``, resolvent from
@@ -15,7 +15,7 @@
 #   geometry ``(r, \rho, R)``, a free choice (`example1_scan.jl` searches for it), and ``W``;
 # - `galerkin_matrix_from_chebyshev`: the Legendre Galerkin matrix at ``N`` from the Chebyshev
 #   interpolation at ``N' = 2N`` points, with its aliasing, in interval arithmetic;
-# - `theorem_bound_legendre_case_i`: every input of Theorem 4.3 at one ``N`` for one
+# - `theorem_bound_legendre_case_i`: every input of thm:main at one ``N`` for one
 #   observable (`legendre_case_i_constants`, `legendre_discrete`, `lanford_cos_observable`).
 #
 # Three modes, chosen by what is on disk:
@@ -30,7 +30,7 @@ using CertifiedRecords
 using RigorousInvariantMeasures
 using IntervalArithmetic: interval, inf, sup, mid
 using LinearAlgebra: BLAS
-using GenericFFT, FFTW
+using FFTW   # the Chebyshev assembly of the Galerkin matrix (FFTWExt of RigorousInvariantMeasures)
 using Printf
 
 const SCRIPT = splitext(basename(@__FILE__))[1]
@@ -40,7 +40,7 @@ const OUT = get(ENV, "OUT", joinpath(homedir(), "ResearchData", "Diffusion_Data"
 
 # ## Parameters
 #
-# The values of Section 5.1: ``(r, \rho, R) = (4.25, 4.295, 4.743)``, the point of the scan
+# The values of subsec:lanford: ``(r, \rho, R) = (4.25, 4.295, 4.743)``, the point of the scan
 # with the smallest bound at ``N = 512``; ``N`` from 64 to 512; ``N' = 2N``; 1280 bits.
 
 const VERIFY = get(ENV, "VERIFY", "0") == "1"
@@ -80,7 +80,7 @@ const C = certify_compatibility(G, D)
 @printf("#   (r, rho, R) = (%s, %s, %s): images of the boundary of E_r outside E_%s, W <= %s\n",
         R0, RHO, R1, repr(C.R_image), repr(C.W))
 
-# ## Stage 2: Theorem 4.3 at each N
+# ## Stage 2: thm:main at each N
 #
 # One matrix per ``N``, one row per observable and ``N``: the inputs that depend on ``N``,
 # and the enclosure ``[\hat\sigma^2_N - E, \hat\sigma^2_N + E]`` with its endpoints written

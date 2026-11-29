@@ -1,8 +1,8 @@
 # # Example 3: Lanford's map with additive Gaussian noise
 #
-# Section 5.3 of the paper: Lanford's map with additive Gaussian noise of standard deviation
+# subsec:lanford-noise of the paper: Lanford's map with additive Gaussian noise of standard deviation
 # ``\xi`` on the circle, observable ``\cos 2\pi x``, in the Fourier scheme, case (ii) of (H1):
-# strong space ``\mathcal A_\eta``, resolvent from Proposition B.1, at the strip width
+# strong space ``\mathcal A_\eta``, resolvent from prop:bridge, at the strip width
 # ``\eta`` that gives the smallest bound.
 #
 #     julia --project=. -t 16 docs/literate/example3.jl
@@ -11,7 +11,7 @@
 #
 # - `lanford_noise_matrix`: the matrix of ``N_\xi L_T`` with its entries enclosed exactly, as
 #   Fresnel integrals evaluated by Arb;
-# - `theorem_bound_fourier_noise`: every input of Theorem 4.3 at one ``N``, for each ``\eta``
+# - `theorem_bound_fourier_noise`: every input of thm:main at one ``N``, for each ``\eta``
 #   of a grid.
 #
 # Three modes, chosen by what is on disk:
@@ -36,7 +36,7 @@ const T_START = time()
 
 # ## Parameters
 #
-# The values of Section 5.3: ``\xi = 1/10`` and ``1/50``, ``N`` from 64 to 512, 1024 bits, and
+# The values of subsec:lanford-noise: ``\xi = 1/10`` and ``1/50``, ``N`` from 64 to 512, 1024 bits, and
 # ``\eta`` on the grid ``0.01, 0.02, \dots, 15``.
 
 const VERIFY = get(ENV, "VERIFY", "0") == "1"
@@ -65,7 +65,7 @@ const D64 = mod1_dynamic(x -> 2 * x + 0.5 * x * (1 - x))
 const MW = RigorousInvariantMeasures.bound_weak_norm_abstract(Chebyshev(8, Eρ(2.0)), D64)
 @printf("#   M_w <= %s\n", string(MW))
 
-# ## Stage 2: Theorem 4.3 at each xi and N
+# ## Stage 2: thm:main at each xi and N
 #
 # One row per ``(\xi, N)``, at the ``\eta`` of the grid with the smallest bound (the first
 # found, when several give it): the inputs that depend on ``\eta``, and the enclosure
