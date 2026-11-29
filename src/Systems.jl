@@ -6,6 +6,10 @@
 
 export doubling_map, doubling_weak_bound, doubling_lift, doubling_annulus_certificates,
        unimodal_noise_matrix, deterministic_matrix
+# RigorousInvariantMeasures' exact Galerkin matrix of the perturbed doubling map, exported again for
+# the drivers, which load this package only
+using RigorousInvariantMeasures: doubling_bessel_matrix
+export doubling_bessel_matrix
 
 """
     doubling_map(y)

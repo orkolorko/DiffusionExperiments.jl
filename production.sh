@@ -23,7 +23,8 @@ run() {   # run <driver> <threads> <project>
   local name; name=$(basename "$1" .jl)
   echo "$(stamp) start $name" >> "$RUN"
   julia --project="$3" --startup-file=no -t "$2" "$1" > "$LOGS/$name.$COMMIT.$HOST.log" 2>&1
-  echo "$(stamp) end   $name status $?" >> "$RUN"
+  local status=$?   # before $(stamp), whose subshell would reset $? to 0
+  echo "$(stamp) end   $name status $status" >> "$RUN"
 }
 julia --project=. --startup-file=no -e 'using Pkg; Pkg.instantiate()'
 julia --project=plots --startup-file=no -e 'using Pkg; Pkg.instantiate()'
