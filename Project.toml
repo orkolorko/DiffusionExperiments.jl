@@ -1,7 +1,7 @@
 name = "DiffusionExperiments"
 uuid = "4944206b-8e8c-4bb7-ab48-f7fb6786bcb8"
 version = "0.0.1-DEV"
-authors = ["Isaia Nisoli"]
+authors = ["João Henrique Lírio", "Isaia Nisoli"]
 
 [deps]
 ArbNumerics = "7e558dbc-694d-5a72-987c-6f4ebed21442"
