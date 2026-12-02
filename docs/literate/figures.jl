@@ -99,7 +99,7 @@ println("wrote ", joinpath(OUT, "bound_vs_N.pdf"), " and density_poisson.pdf")
 # For each noise level of the record of example 5 in [0.005, 0.2], the certified enclosure
 # [sigma2_lo, sigma2_hi] at the N with the smallest bound, read from its decimals; drawn as a bar
 # with whiskers, and a marker at its midpoint where the bar is narrower than the marker. Nothing
-# joins the points.
+# joins the points. Left, the whole range on a log axis; right, [0.005, 0.015] on a linear axis.
 lrows = rows("example5.logistic_noise")
 lbest = Dict{Float64,Dict{String,String}}()
 for d in lrows
@@ -113,12 +113,18 @@ lo = [Float64(parse(BigFloat, lbest[σ]["sigma2_lo"]), RoundDown) for σ in σs]
 hi = [Float64(parse(BigFloat, lbest[σ]["sigma2_hi"]), RoundUp) for σ in σs]
 @printf("logistic: %d noise levels, largest radius %.3g at sigma = %g\n", length(σs),
         maximum((hi .- lo) ./ 2), σs[argmax(hi .- lo)])
-fig = Figure(size = (430, 300))
+fig = Figure(size = (640, 260))
 ax = Axis(fig[1, 1]; xscale = log10, xlabel = "ξ", ylabel = "σ²(cos 2πx)",
           xticks = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2], xgridvisible = false,
           ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
 rangebars!(ax, σs, lo, hi; color = C[1], linewidth = 1.5, whiskerwidth = 6)
 scatter!(ax, σs, (lo .+ hi) ./ 2; color = C[1], markersize = 4)
+z = 0.005 .<= σs .<= 0.015
+@printf("logistic, zoom: %d noise levels in [0.005, 0.015]\n", count(z))
+axz = Axis(fig[1, 2]; xlabel = "ξ", xticks = 0.005:0.0025:0.015, xgridvisible = false,
+           ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
+rangebars!(axz, σs[z], lo[z], hi[z]; color = C[1], linewidth = 1.2, whiskerwidth = 4)
+scatter!(axz, σs[z], (lo[z] .+ hi[z]) ./ 2; color = C[1], markersize = 3)
 save(joinpath(OUT, "sigma2_vs_noise.pdf"), fig)
 println("wrote ", joinpath(OUT, "sigma2_vs_noise.pdf"))
 
