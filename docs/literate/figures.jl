@@ -114,7 +114,7 @@ hi = [Float64(parse(BigFloat, lbest[σ]["sigma2_hi"]), RoundUp) for σ in σs]
 @printf("logistic: %d noise levels, largest radius %.3g at sigma = %g\n", length(σs),
         maximum((hi .- lo) ./ 2), σs[argmax(hi .- lo)])
 fig = Figure(size = (430, 300))
-ax = Axis(fig[1, 1]; xscale = log10, xlabel = "σ", ylabel = "σ²(cos 2πx)",
+ax = Axis(fig[1, 1]; xscale = log10, xlabel = "ξ", ylabel = "σ²(cos 2πx)",
           xticks = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2], xgridvisible = false,
           ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
 rangebars!(ax, σs, lo, hi; color = C[1], linewidth = 1.5, whiskerwidth = 6)
