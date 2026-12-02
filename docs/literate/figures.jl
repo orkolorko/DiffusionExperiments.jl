@@ -97,9 +97,10 @@ println("wrote ", joinpath(OUT, "bound_vs_N.pdf"), " and density_poisson.pdf")
 # --- sigma^2 of the logistic map with noise, against the noise ----------------------------
 #
 # For each noise level of the record of example 5 in [0.005, 0.2], the certified enclosure
-# [sigma2_lo, sigma2_hi] at the N with the smallest bound, read from its decimals; drawn as a bar
-# with whiskers, and a marker at its midpoint where the bar is narrower than the marker. Nothing
-# joins the points. Left, the whole range on a log axis; right, [0.005, 0.015] on a linear axis.
+# [sigma2_lo, sigma2_hi] at the N with the smallest bound, read from its decimals; the lower end
+# marked by a blue caret ∧ and the upper end by a red caret ∨, as in Figure 4 of the noise-induced
+# order paper (Galatolo, Monge, Nisoli 2020). Nothing joins the points. Left, the whole range on a
+# log axis; right, [0.005, 0.015] on a linear axis.
 lrows = rows("example5.logistic_noise")
 lbest = Dict{Float64,Dict{String,String}}()
 for d in lrows
@@ -117,14 +118,24 @@ fig = Figure(size = (640, 260))
 ax = Axis(fig[1, 1]; xscale = log10, xlabel = "ξ", ylabel = "σ²(cos 2πx)",
           xticks = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2], xgridvisible = false,
           ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
-rangebars!(ax, σs, lo, hi; color = C[1], linewidth = 1.5, whiskerwidth = 6)
-scatter!(ax, σs, (lo .+ hi) ./ 2; color = C[1], markersize = 4)
+const BLUE, RED = "#2a78d6", "#d03030"
+# carets, as in Figure 4 of Galatolo, Monge and Nisoli (2020): the tip of each caret is the bound,
+# ∧ below the lower end and ∨ above the upper end, so that the enclosure lies between the tips. The
+# markers are chevrons whose tip is the origin of the marker, which Makie places at the data point.
+const CARET_UP = BezierPath([MoveTo(Point2f(0, 0)), LineTo(Point2f(0.5, -1)), LineTo(Point2f(0.36, -1)),
+                             LineTo(Point2f(0, -0.28)), LineTo(Point2f(-0.36, -1)), LineTo(Point2f(-0.5, -1)),
+                             ClosePath()])
+const CARET_DOWN = BezierPath([MoveTo(Point2f(0, 0)), LineTo(Point2f(0.5, 1)), LineTo(Point2f(0.36, 1)),
+                               LineTo(Point2f(0, 0.28)), LineTo(Point2f(-0.36, 1)), LineTo(Point2f(-0.5, 1)),
+                               ClosePath()])
+bounds!(a, x, l, h, ms) = (scatter!(a, x, l; marker = CARET_UP, color = BLUE, markersize = ms);
+                           scatter!(a, x, h; marker = CARET_DOWN, color = RED, markersize = ms))
+bounds!(ax, σs, lo, hi, 6)
 z = 0.005 .<= σs .<= 0.015
 @printf("logistic, zoom: %d noise levels in [0.005, 0.015]\n", count(z))
 axz = Axis(fig[1, 2]; xlabel = "ξ", xticks = 0.005:0.0025:0.015, xgridvisible = false,
            ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
-rangebars!(axz, σs[z], lo[z], hi[z]; color = C[1], linewidth = 1.2, whiskerwidth = 4)
-scatter!(axz, σs[z], (lo[z] .+ hi[z]) ./ 2; color = C[1], markersize = 3)
+bounds!(axz, σs[z], lo[z], hi[z], 7)
 save(joinpath(OUT, "sigma2_vs_noise.pdf"), fig)
 println("wrote ", joinpath(OUT, "sigma2_vs_noise.pdf"))
 
