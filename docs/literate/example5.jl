@@ -40,7 +40,9 @@ const T_START = time()
 # ## Parameters
 #
 # The values of subsec:logistic: ``\alpha = 2``, ``\beta = 0.915``, ``K = 512``, ``N' = 1024K``,
-# ``N = 128, 256, 512``, and fourteen noise levels from ``0.2`` down to ``0.003``.
+# ``N = 128, 256, 512``; the fourteen noise levels of tab:logistic, from ``0.2`` down to ``0.003``,
+# and 48 more, log-spaced from ``0.005`` to ``0.2`` and rounded to three digits, for the curve of
+# fig:logistic-sigma.
 
 const VERIFY = get(ENV, "VERIFY", "0") == "1"
 ## re-certifying, the parameters are the record's own, which every row carries
@@ -55,8 +57,11 @@ const BETA = parse(Float64, VERIFY ? ONRECORD[2] : get(ENV, "BETA", "0.915"))
 const K = parse(Int, VERIFY ? ONRECORD[3] : get(ENV, "K", "512"))
 const OVERSAMPLE = parse(Int, VERIFY ? ONRECORD[4] : get(ENV, "OVERSAMPLE", "1024"))
 const NLIST = parse.(Int, split(get(ENV, "NLIST", "128,256,512"), ","))
-const SIGMAS = parse.(Float64, split(get(ENV, "SIGMAS",
-    "0.2,0.15,0.1,0.075,0.05,0.04,0.03,0.02,0.015,0.01,0.0075,0.005,0.004,0.003"), ","))
+const SIGMAS_TABLE = [0.2, 0.15, 0.1, 0.075, 0.05, 0.04, 0.03, 0.02, 0.015, 0.01, 0.0075, 0.005,
+                      0.004, 0.003]
+const SIGMAS_CURVE = round.(exp10.(range(log10(0.005), log10(0.2); length = 48)); sigdigits = 3)
+const SIGMAS = haskey(ENV, "SIGMAS") ? parse.(Float64, split(ENV["SIGMAS"], ",")) :
+               sort(unique([SIGMAS_TABLE; SIGMAS_CURVE]); rev = true)
 const ETAS = collect(0.01:0.01:parse(Float64, get(ENV, "ETAMAX", "15.0")))
 VERIFY || maximum(NLIST) <= K || error("every N must be <= K")
 

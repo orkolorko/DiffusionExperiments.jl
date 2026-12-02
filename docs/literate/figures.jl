@@ -1,6 +1,6 @@
 # # Figures
 #
-# The figures of sec:intro, sec:examples and sec:empirical of the paper, from the records that examples 1, 3 and 9
+# The figures of sec:intro, sec:examples and sec:empirical of the paper, from the records that examples 1, 3, 5 and 9
 # write in ~/ResearchData/Diffusion_Data: for each, the newest record of the host, whose name
 # is printed. The figures go to ~/Write/Diffusion/images; the environment is `plots`, which
 # has CairoMakie.
@@ -93,6 +93,34 @@ end
 Legend(fig[1, 3], axh; framevisible = false, labelsize = 10)
 save(joinpath(OUT, "density_poisson.pdf"), fig)
 println("wrote ", joinpath(OUT, "bound_vs_N.pdf"), " and density_poisson.pdf")
+
+# --- sigma^2 of the logistic map with noise, against the noise ----------------------------
+#
+# For each noise level of the record of example 5 in [0.005, 0.2], the certified enclosure
+# [sigma2_lo, sigma2_hi] at the N with the smallest bound, read from its decimals; drawn as a bar
+# with whiskers, and a marker at its midpoint where the bar is narrower than the marker. Nothing
+# joins the points.
+lrows = rows("example5.logistic_noise")
+lbest = Dict{Float64,Dict{String,String}}()
+for d in lrows
+    σ = parse(Float64, d["sigma"])
+    0.005 <= σ <= 0.2 || continue
+    (!haskey(lbest, σ) || parse(BigFloat, d["bound"]) < parse(BigFloat, lbest[σ]["bound"])) &&
+        (lbest[σ] = d)
+end
+σs = sort(collect(keys(lbest)))
+lo = [Float64(parse(BigFloat, lbest[σ]["sigma2_lo"]), RoundDown) for σ in σs]
+hi = [Float64(parse(BigFloat, lbest[σ]["sigma2_hi"]), RoundUp) for σ in σs]
+@printf("logistic: %d noise levels, largest radius %.3g at sigma = %g\n", length(σs),
+        maximum((hi .- lo) ./ 2), σs[argmax(hi .- lo)])
+fig = Figure(size = (430, 300))
+ax = Axis(fig[1, 1]; xscale = log10, xlabel = "σ", ylabel = "σ²(cos 2πx)",
+          xticks = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2], xgridvisible = false,
+          ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
+rangebars!(ax, σs, lo, hi; color = C[1], linewidth = 1.5, whiskerwidth = 6)
+scatter!(ax, σs, (lo .+ hi) ./ 2; color = C[1], markersize = 4)
+save(joinpath(OUT, "sigma2_vs_noise.pdf"), fig)
+println("wrote ", joinpath(OUT, "sigma2_vs_noise.pdf"))
 
 # --- histograms of (S_n - n mu_N)/sqrt(n) against N(0, sigma^2_cert) ----------------------
 hsys = [("lanford_x2", "Lanford, φ = x²"), ("doubling", "perturbed doubling, φ = cos 2πx"),
