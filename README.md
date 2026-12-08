@@ -39,8 +39,9 @@ continue an interrupted run.
 
 ## The data
 
-The records of the runs behind the paper are deposited on Harvard Dataverse, with their checksums,
-the Julia Manifest of each run and the logs.
+The records of the runs behind the paper are deposited on Harvard Dataverse,
+[doi:10.7910/DVN/Z47DGX](https://doi.org/10.7910/DVN/Z47DGX), with their checksums, the Julia
+Manifest of each run and the logs.
 
 ## Citing
 

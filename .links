@@ -8,4 +8,4 @@ write=Diffusion
 # the working data, in ~/ResearchData (temporary)
 data=Diffusion_Data
 # the DATA, once published: doi:10.7910/DVN/XXXXXX
-dataverse=
+dataverse=doi:10.7910/DVN/Z47DGX
