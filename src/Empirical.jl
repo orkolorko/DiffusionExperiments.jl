@@ -261,7 +261,7 @@ in the floating-point type `T`: for Lanford's map the Legendre Galerkin matrix o
 (`galerkin_matrix_from_chebyshev` at the geometry ``(r, ρ, R) = (4.25, 4.295, 4.743)``), with
 ``v \\mapsto Π_N(φv)`` and ``\\ell(φv) = \\langle v, Π_Nφ\\rangle`` on orthonormal Legendre coefficients
 (``φ = x^2`` exactly, ``\\cos 2πx`` through [`lanford_cos_observable`](@ref)); for the doubling map
-the exact matrix of [`doubling_bessel_matrix`](@ref); for the others the Fourier matrices of
+the exact matrix of `doubling_bessel_matrix` of RigorousInvariantMeasures; for the others the Fourier matrices of
 examples 3 and 4, with
 ``φ = \\cos 2πy`` (the sign of ``φ`` for the unimodal map does not enter the ``C(k)``, which are
 quadratic in it). Also `t`, the seconds taken by the matrix. These are not enclosures.
