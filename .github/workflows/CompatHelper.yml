@@ -6,6 +6,9 @@ on:
 jobs:
   CompatHelper:
     runs-on: ubuntu-latest
+    permissions:   # without them the token cannot open the pull request (HTTP 403)
+      contents: write
+      pull-requests: write
     steps:
       - uses: julia-actions/setup-julia@v2
         with:
