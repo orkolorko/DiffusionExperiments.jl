@@ -24,4 +24,4 @@ docs/literate/example7.jl  : example7.correlation_bias.tsv, example7.batch_vs_ex
 docs/literate/example8.jl  : example8.float_cycles.tsv
 docs/literate/example9.jl  : example9.moments.tsv, example9.histograms.tsv
 docs/literate/example10.jl : example10.logistic_scan.tsv
-docs/literate/figures.jl   : ~/Write/Diffusion/images/bound_vs_N.pdf, density_poisson.pdf, birkhoff_histograms.pdf
+docs/literate/figures.jl   : ~/Write/Diffusion/images/bound_vs_N.pdf, density_poisson.pdf, sigma2_vs_noise.pdf, birkhoff_histograms.pdf

@@ -21,8 +21,9 @@ _norm2(v::AbstractVector{<:CI{T}}) where {T} = sqrt(sum(real(z)^2 + imag(z)^2 fo
 
 The inputs of thm:main computed in ``U_N`` for ``φ = \cos 2πx``: ``h_N`` (fixed point
 of the midpoint matrix, ``\hat h_0 = 1``) and ``ε_N``; ``R_N`` on
-``U_N^0 = \operatorname{span}\{e_j : j \ne 0\}``, the verified SVD of the Float64 midpoint
-lifted to the enclosure by the Banach lemma; ``μ_N``, ``g_N``, the computed solution
+``U_N^0 = \operatorname{span}\{e_j : j \ne 0\}`` (lem:RN), from `_fourier_resolvent` of
+RigorousInvariantMeasures: the verified SVD of the Float64 midpoint lifted to the enclosure by the
+Banach lemma; ``μ_N``, ``g_N``, the computed solution
 ``\tilde u`` and its residual; ``\hat σ^2_N``.
 """
 function _fourier_discrete(Q::AbstractMatrix{CI{T}}) where {T}
@@ -44,19 +45,8 @@ function _fourier_discrete(Q::AbstractMatrix{CI{T}}) where {T}
     hN = pt(hm)
     εN = _norm2(Q * hN - hN)
 
-    # R_N on U_N^0
-    M = I - Q[keep, keep]
-    Mf = ComplexF64.(map(x -> complex(mid(real(x)), mid(imag(x))), M))
-    minv = BallArithmetic.svd_bound_L2_opnorm_inverse(BallMatrix(Mf))
-    Δ2 = interval(T, 0)
-    for x in (M .- pt(Mf))
-        Δ2 += interval(T, mag(real(x)))^2 + interval(T, mag(imag(x)))^2
-    end
-    Δ = sqrt(Δ2)
-    mi = interval(T, minv)
-    sup(mi * Δ) < 1 || error("R_N not certified at N = $N")
-    RN = mi / (1 - mi * Δ)
-    Rbar = max(interval(T, 1), RN)
+    # R_N on U_N^0: the verified SVD bound and the Banach lemma of lem:RN, in RigorousInvariantMeasures
+    RN, Rbar, minv, Δ = RIM._fourier_resolvent(Q)
 
     # observable phi = cos(2 pi x): coefficients 1/2 at j = +-1
     hc(j) = abs(j) <= N ? hN[j+z] : complex(interval(T, 0), interval(T, 0))
