@@ -9,3 +9,10 @@
 # trial scripts of the adapted-norm study, not part of the paper; kept out of git and out of the
 # dirty flag of the record headers
 /scripts/trials/
+
+# per-machine tool metadata read by wtools (wlink, wcheck, wclone); kept local, not published
+/.bridge
+/.links
+/.paper
+/HANDOFF.md
+/logs/
