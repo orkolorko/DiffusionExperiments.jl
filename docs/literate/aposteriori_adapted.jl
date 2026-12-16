@@ -53,7 +53,7 @@ end
 r.best === nothing && error("no certificate and M give A < 1 and D_N > 0 at N = $NH")
 const dN = r.best.dN
 const hN = r.hN                                  # j = -N:N, point intervals
-@printf("#   N = %d: ||h - h_N||_{L^2} <= d_N = %s (%.1f s)\n", NH, fmt_upper(Upper(dN)), th)
+@printf("#   N = %d: ||h - h_N||_{L^2} <= d_N = %s (%.1f s)\n", NH, fmt_upper(Upper(sup(dN))), th)
 
 # sum_j 2 pi |j| |h_j| >= sup |h_N'|
 const twoπ = 2 * interval(T, π)
@@ -112,7 +112,7 @@ hb(A, B) = sup(interval(T, B) / (1 - interval(T, A)))
 up(x) = fmt_upper(Upper(x))
 
 record = joinpath(OUT, "$SCRIPT.doubling.$COMMIT.$HOST.tsv")
-created = open_record(record, run_header(DiffusionExperiments, SCRIPT; prec = PREC, N = NH, d_N = up(dN)),
+created = open_record(record, run_header(DiffusionExperiments, SCRIPT; prec = PREC, N = NH, d_N = up(sup(dN))),
                       ["m", "grid", "Astar_sum", "A_sum", "B_sum", "hbound_sum", "Astar_glued", "A_glued",
                        "B_glued", "hbound_glued", "Astar_post", "A_post", "intS0h", "hbound_post", "t"])
 done = recorded_keys(record, "m")
