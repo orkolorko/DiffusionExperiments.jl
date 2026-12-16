@@ -63,8 +63,8 @@ const DH = sum(twoπ * abs(j) * sqrt(real(hN[j+NH+1])^2 + imag(hN[j+NH+1])^2) fo
 function boxmass(X)
     w = interval(T, sup(diam(X)))
     c = interval(T, mid(X))
-    re = sum(real(hN[j+NH+1]) * cospi(2j * c) - imag(hN[j+NH+1]) * sinpi(2j * c) for j = -NH:NH)
-    im = sum(real(hN[j+NH+1]) * sinpi(2j * c) + imag(hN[j+NH+1]) * cospi(2j * c) for j = -NH:NH)
+    re = sum(real(hN[j+NH+1]) * Base.cospi(2j * c) - imag(hN[j+NH+1]) * Base.sinpi(2j * c) for j = -NH:NH)
+    im = sum(real(hN[j+NH+1]) * Base.sinpi(2j * c) + imag(hN[j+NH+1]) * Base.cospi(2j * c) for j = -NH:NH)
     return w * (sqrt(re^2 + im^2) + w / 2 * DH)
 end
 
