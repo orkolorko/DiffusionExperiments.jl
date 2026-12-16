@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "ee418c9e3afe69adda9e7fbdcb724d7ded7cd4ca"
+project_hash = "ec1e252cfe08a9079174456dd149fdad19c652bb"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -243,8 +243,8 @@ version = "1.18.8+1"
 
 [[deps.CertifiedObservables]]
 deps = ["ArbNumerics", "IntervalArithmetic", "LinearAlgebra", "RigorousInvariantMeasures"]
-git-tree-sha1 = "f9cd57a7005ee6b6eb19bec1ccf2aa6815ad268b"
-repo-rev = "ead304dbb96d91ef69ae4e4c98266862cfa2330e"
+git-tree-sha1 = "2152b7296cb0adb76ea55b734a4fba09cba642d1"
+repo-rev = "fa896ac7939a10b511cc782b82ce5163b1d9e12f"
 repo-url = "git@github.com:orkolorko/CertifiedObservables.jl.git"
 uuid = "4a9dcec2-e04b-4f9c-9e0e-7a48acdb6898"
 version = "0.0.1-DEV"

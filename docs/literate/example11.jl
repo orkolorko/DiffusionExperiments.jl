@@ -53,6 +53,10 @@ const OVERSAMPLE = parse(Int, get(ENV, "OVERSAMPLE", "1024"))
 const XI0 = parse(Float64, get(ENV, "XI0", "0.0009"))
 const NEWTON_STEPS = parse(Int, get(ENV, "NEWTON_STEPS", "5"))
 const WIDEN = parse.(Float64, split(get(ENV, "WIDEN", "1,2,4,8,16"), ","))
+# SOBOLEV = s ≥ 2: the term ‖∂N P(f_ξ - f_K)‖ of the response bounded through the density in H^s
+# (noise_width_response(...; s), notes/linear_response.md of CertifiedObservables); unset: n1 D
+const SOBOLEV = (v = get(ENV, "SOBOLEV", ""); isempty(v) ? nothing : parse(Int, v))
+const STAG = SOBOLEV === nothing ? "" : ".H$(SOBOLEV)"
 const LOGA = log(interval(Float64, 2 * (1 + rationalize(BETA))))      # log a, a = 2(1 + β)
 # ξ enters as the interval of the rational nearest the decimal, as in galerkin_noise_matrix
 xi_interval(ξ) = interval(Float64, rationalize(ξ))
@@ -73,7 +77,7 @@ flush(stdout)
 
 const COLS = ["stage", "xi_c", "w", "K", "lambda_K", "D0", "dlambda_K", "E", "Rbar", "beta",
               "eps", "eps_r", "Delta0", "Delta1", "lambda_lo", "lambda_hi", "dlambda_lo",
-              "dlambda_hi", "N_lo", "N_hi", "unique", "t"]
+              "dlambda_hi", "N_lo", "N_hi", "unique", "s", "Ds", "M", "eps_s", "Rbar_s", "t"]
 
 ep(x) = first(write_endpoint(x))
 
@@ -81,7 +85,7 @@ function attempt(ξ, w)
     ξc = xi_interval(ξ)
     t = @elapsed begin
         Q = galerkin_noise_matrix(P, ξ, K; T = Float64)
-        res = noise_width_response(Q, P0, ξc, interval(Float64, w), LOGA)
+        res = noise_width_response(Q, P0, ξc, interval(Float64, w), LOGA; s = SOBOLEV)
     end
     nt = res.dλ === nothing ? (N = nothing, unique = false) :
          interval_newton_step(ξc, res.S, res.λ, res.dλ)
@@ -97,7 +101,13 @@ function row(stage, ξ, w, res, nt, t)
         ep(inf(res.λ)), ep(sup(res.λ)),
         res.dλ === nothing ? na : ep(inf(res.dλ)), res.dλ === nothing ? na : ep(sup(res.dλ)),
         nt.N === nothing ? na : ep(inf(nt.N)), nt.N === nothing ? na : ep(sup(nt.N)),
-        nt.unique, round(t; digits = 1)]
+        nt.unique,
+        res.sobolev === nothing ? na : res.sobolev.s,
+        res.sobolev === nothing ? na : Upper(sup(res.sobolev.Ds)),
+        res.sobolev === nothing ? na : Upper(sup(res.sobolev.M)),
+        res.sobolev === nothing ? na : Upper(sup(res.sobolev.εs)),
+        res.sobolev === nothing ? na : Upper(sup(res.sobolev.Rbars)),
+        round(t; digits = 1)]
 end
 
 function report(stage, ξ, w, res, nt, t)
@@ -108,6 +118,10 @@ function report(stage, ξ, w, res, nt, t)
             fmt_upper(res.Rbar), fmt_upper(res.Rbar * res.β),
             nt.N === nothing ? "" : ", Newton image [$(inf(nt.N)), $(sup(nt.N))]" *
                 (nt.unique ? ", inside S: unique zero" : ", not inside S"), t)
+    res.sobolev === nothing ||
+        @printf("          H^%d: D_s <= %s, M <= %s, eps_s <= %s, R̄_s <= %s, eps'' <= %s\n", res.sobolev.s,
+                fmt_upper(res.sobolev.Ds), fmt_upper(res.sobolev.M), fmt_upper(res.sobolev.εs),
+                fmt_upper(res.sobolev.Rbars), fmt_upper(res.sobolev.εpp))
     flush(stdout)
 end
 
@@ -132,10 +146,10 @@ if VERIFY
     @printf("# %d rows re-certified, %d differ\n", length(rows), bad[])
     bad[] == 0 || error("$(bad[]) rows of $file do not re-certify")
 else
-    record = joinpath(OUT, "$SCRIPT.lyapunov_zero.$COMMIT.$HOST.tsv")
+    record = joinpath(OUT, "$SCRIPT.lyapunov_zero$STAG.$COMMIT.$HOST.tsv")
     created = open_record(record, run_header(DiffusionExperiments, SCRIPT; alpha = ALPHA,
                                              beta = BETA, K = K, oversample = OVERSAMPLE,
-                                             xi0 = XI0), COLS)
+                                             xi0 = XI0, sobolev = something(SOBOLEV, "none")), COLS)
     done = last(read_record(record))
     @printf("# %s %s, %d rows already on record\n", created ? "started" : "continuing",
             basename(record), length(done))
@@ -157,11 +171,14 @@ else
     ξc = candidate([d for d in done if d["stage"] == "candidate"])
 
     # Certificate at ξc for widening half-widths, until the Newton image lies inside S.
+    # S = [ξc - w, ξc + w] must stay in (0, ∞), so a width w ≥ ξc ends the search with an error.
     function certify(ξc)
         res0, _, _ = attempt(ξc, 0.0)
         w0 = 4 * (abs(mid(res0.λK)) + sup(res0.D0)) / abs(mid(res0.dλK))
         for m in WIDEN
             w = round(m * w0; sigdigits = 3)
+            w < ξc || error("certify: no admissible width left at xi_c = $ξc: the next, w = $w, " *
+                            "is not below xi_c, and no smaller width certified a unique zero")
             any(d -> d["stage"] == "certify" && parse(Float64, d["xi_c"]) == ξc &&
                      parse(Float64, d["w"]) == w, done) && continue
             res, nt, t = attempt(ξc, w)
