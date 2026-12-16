@@ -115,7 +115,7 @@ if VERIFY
     # ## Re-certify
     file = ENV["RECORD"]
     rows = filter(d -> d["stage"] == "certify", last(read_record(file)))
-    bad = 0
+    bad = Ref(0)           # a Ref: the loop below is at top level
     for d in rows
         parse(Int, d["K"]) == K || error("record at K = $(d["K"]), run at K = $K")
         ξ, w = parse(Float64, d["xi_c"]), parse(Float64, d["w"])
@@ -127,10 +127,10 @@ if VERIFY
                   sup(res.dλ) <= parse(Float64, d["dlambda_hi"])
         end
         @printf("     recorded enclosures %s\n", ok ? "contain the recomputed ones" : "DO NOT contain them")
-        bad += !ok
+        bad[] += !ok
     end
-    @printf("# %d rows re-certified, %d differ\n", length(rows), bad)
-    bad == 0 || error("$bad rows of $file do not re-certify")
+    @printf("# %d rows re-certified, %d differ\n", length(rows), bad[])
+    bad[] == 0 || error("$(bad[]) rows of $file do not re-certify")
 else
     record = joinpath(OUT, "$SCRIPT.lyapunov_zero.$COMMIT.$HOST.tsv")
     created = open_record(record, run_header(DiffusionExperiments, SCRIPT; alpha = ALPHA,
@@ -141,31 +141,36 @@ else
             basename(record), length(done))
 
     # Candidate: Newton on the midpoints, w = 0. An estimate; its rows say `candidate`.
-    cands = [d for d in done if d["stage"] == "candidate"]
-    ξ = isempty(cands) ? XI0 : begin
-        d = cands[end]
-        parse(Float64, d["xi_c"]) - parse(Float64, d["lambda_K"]) / parse(Float64, d["dlambda_K"])
+    function candidate(cands)
+        ξ = isempty(cands) ? XI0 : begin
+            d = cands[end]
+            parse(Float64, d["xi_c"]) - parse(Float64, d["lambda_K"]) / parse(Float64, d["dlambda_K"])
+        end
+        for _ = length(cands)+1:NEWTON_STEPS
+            res, nt, t = attempt(ξ, 0.0)
+            report("candidate", ξ, 0.0, res, nt, t)
+            append_record(record, row("candidate", ξ, 0.0, res, nt, t))
+            ξ = ξ - mid(res.λK) / mid(res.dλK)
+        end
+        return round(ξ; sigdigits = 12)
     end
-    for _ = length(cands)+1:NEWTON_STEPS
-        res, nt, t = attempt(ξ, 0.0)
-        report("candidate", ξ, 0.0, res, nt, t)
-        append_record(record, row("candidate", ξ, 0.0, res, nt, t))
-        ξ = ξ - mid(res.λK) / mid(res.dλK)
-    end
-    ξc = round(ξ; sigdigits = 12)
+    ξc = candidate([d for d in done if d["stage"] == "candidate"])
 
     # Certificate at ξc for widening half-widths, until the Newton image lies inside S.
-    res0, _, _ = attempt(ξc, 0.0)
-    w0 = 4 * (abs(mid(res0.λK)) + sup(res0.D0)) / abs(mid(res0.dλK))
-    for m in WIDEN
-        w = round(m * w0; sigdigits = 3)
-        any(d -> d["stage"] == "certify" && parse(Float64, d["xi_c"]) == ξc &&
-                 parse(Float64, d["w"]) == w, done) && continue
-        res, nt, t = attempt(ξc, w)
-        report("certify", ξc, w, res, nt, t)
-        append_record(record, row("certify", ξc, w, res, nt, t))
-        nt.unique && break
+    function certify(ξc)
+        res0, _, _ = attempt(ξc, 0.0)
+        w0 = 4 * (abs(mid(res0.λK)) + sup(res0.D0)) / abs(mid(res0.dλK))
+        for m in WIDEN
+            w = round(m * w0; sigdigits = 3)
+            any(d -> d["stage"] == "certify" && parse(Float64, d["xi_c"]) == ξc &&
+                     parse(Float64, d["w"]) == w, done) && continue
+            res, nt, t = attempt(ξc, w)
+            report("certify", ξc, w, res, nt, t)
+            append_record(record, row("certify", ξc, w, res, nt, t))
+            nt.unique && break
+        end
     end
+    certify(ξc)
     created && save_environment(record)
     @printf("# wrote %s\n", record)
 end
