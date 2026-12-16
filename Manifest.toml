@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "fc774657355458c2216a6d1e819dac5d999f3925"
+project_hash = "ee418c9e3afe69adda9e7fbdcb724d7ded7cd4ca"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -240,6 +240,14 @@ git-tree-sha1 = "0cfb779e24fdced77a05df1dbe99200821a9f563"
 registries = "General"
 uuid = "83423d85-b0ee-5818-9007-b63ccbeb887a"
 version = "1.18.8+1"
+
+[[deps.CertifiedObservables]]
+deps = ["ArbNumerics", "IntervalArithmetic", "LinearAlgebra", "RigorousInvariantMeasures"]
+git-tree-sha1 = "f9cd57a7005ee6b6eb19bec1ccf2aa6815ad268b"
+repo-rev = "ead304dbb96d91ef69ae4e4c98266862cfa2330e"
+repo-url = "git@github.com:orkolorko/CertifiedObservables.jl.git"
+uuid = "4a9dcec2-e04b-4f9c-9e0e-7a48acdb6898"
+version = "0.0.1-DEV"
 
 [[deps.CertifiedPseudospectra]]
 deps = ["BallArithmetic", "JLD2", "LinearAlgebra", "Random", "SparseArrays"]
@@ -512,7 +520,7 @@ uuid = "b552c78f-8df3-52c6-915a-8e097449b14b"
 version = "1.17.0"
 
 [[deps.DiffusionExperiments]]
-deps = ["ArbNumerics", "BallArithmetic", "CertifiedRecords", "FFTW", "GenericSchur", "IntervalArithmetic", "LinearAlgebra", "PlateauExperiment", "Printf", "Random", "RigorousInvariantMeasures", "Serialization", "Symbolics"]
+deps = ["ArbNumerics", "BallArithmetic", "CertifiedObservables", "CertifiedRecords", "FFTW", "GenericSchur", "IntervalArithmetic", "LinearAlgebra", "PlateauExperiment", "Printf", "Random", "RigorousInvariantMeasures", "Serialization", "Symbolics"]
 path = "."
 uuid = "4944206b-8e8c-4bb7-ab48-f7fb6786bcb8"
 version = "0.0.1-DEV"
