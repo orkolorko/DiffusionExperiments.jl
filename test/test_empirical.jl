@@ -22,6 +22,19 @@ end
     @test size(Q) == (9, 9)
 end
 
+@testset "deterministic matrix: the two routes" begin
+    K = 16
+    Pb, _ = deterministic_matrix(2, 0.915, K; oversample = 64)                    # :bernoulli
+    Pa, _ = deterministic_matrix(2, 0.915, K; oversample = 64, route = :aliasing)
+    # the two enclosures of the same matrix meet, and the corrected one is far narrower
+    @test all(abs(Pb.c[i] - Pa.c[i]) <= Pb.r[i] + Pa.r[i] for i in eachindex(Pb.c))
+    @test maximum(Pb.r) < 1e-12 < 1e-6 < maximum(Pa.r)
+    _, how = deterministic_matrix(2, 0.915, 4; oversample = 8, route = :aliasing)
+    @test occursin("assembled", how)
+    @test_throws ArgumentError deterministic_matrix(3.5, 1, 4; oversample = 8)
+    @test_throws ArgumentError deterministic_matrix(2, 0.915, 4; oversample = 8, route = :other)
+end
+
 @testset "certified sigma^2 from a record" begin
     lo1, hi1 = big"0.25", big"0.75"
     lo2, hi2 = BigFloat("0.4999"; precision = 300), BigFloat("0.5003"; precision = 300)

@@ -105,7 +105,7 @@ end
 
 The enclosure of the matrix of ``N_ξ L_T`` at frequency ``N``, indexed ``j, k = -N:N``, from a
 `BallMatrix` `P` enclosing the Galerkin matrix of ``L_T`` at a frequency ``K \ge N`` in the layout
-``[0:K; -K:-1]`` (as `PlateauExperiment.deterministic_discretized` returns it, aliasing included).
+``[0:K; -K:-1]`` (as [`deterministic_matrix`](@ref) returns it, by either route).
 Row ``j`` is multiplied by ``\hatρ_j = e^{-2π^2ξ^2j^2}``, ``ξ`` the standard deviation on the
 circle of length 1, entered as the interval of the nearest rational. The entries of `P` for
 ``|j|, |k| \le N`` are those of the Galerkin matrix at frequency ``N``, so one `P` serves every

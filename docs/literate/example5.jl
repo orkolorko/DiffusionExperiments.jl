@@ -70,12 +70,14 @@ VERIFY || maximum(NLIST) <= K || error("every N must be <= K")
 
 # ## Stage 1: the Galerkin matrix of the deterministic operator
 #
-# At frequency ``K`` from ``N' = 1024K`` samples, aliasing included; read from the cache in
+# At frequency ``K`` from ``N' = 1024K`` samples, aliasing included (`route = :aliasing`, the route
+# of the published numbers); read from the cache in
 # the output directory when it was built with the same parameters and the same
-# PlateauExperiment, and assembled otherwise.
+# route and package, and assembled otherwise.
 
 const CACHE = joinpath(OUT, "$SCRIPT.galerkin_T_a$(ALPHA)_b$(BETA)_K$(K)_os$(OVERSAMPLE).$HOST.jls")
-const P, HOW = deterministic_matrix(ALPHA, BETA, K; oversample = OVERSAMPLE, cache = CACHE)
+const P, HOW = deterministic_matrix(ALPHA, BETA, K; oversample = OVERSAMPLE, route = :aliasing,
+                                  cache = CACHE)
 @printf("#   T_{%g,%g}, Galerkin matrix at K = %d from %d samples, %s\n", ALPHA, BETA, K,
         OVERSAMPLE * K, HOW)
 
