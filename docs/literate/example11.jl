@@ -43,13 +43,16 @@ const T_START = time()
 # ## Parameters
 #
 # ``\alpha = 2``, ``\beta = 183/200`` (``a = 2(1 + \beta) = 3.83``), ``K = 2048``,
-# ``N' = 1024K`` samples; the first candidate ``\xi = 0.0009``, from a Monte Carlo estimate.
+# ``N' = 64K`` samples, the Galerkin matrix by `deterministic_matrix` with `route = :bernoulli` of
+# order ``R = 12`` (no ``N'^{-2}`` aliasing bound); the first candidate ``\xi = 0.0009``, from a Monte
+# Carlo estimate.
 
 const VERIFY = get(ENV, "VERIFY", "0") == "1"
 const ALPHA = parse(Float64, get(ENV, "ALPHA", "2"))
 const BETA = parse(Float64, get(ENV, "BETA", "0.915"))
 const K = parse(Int, get(ENV, "K", "2048"))
-const OVERSAMPLE = parse(Int, get(ENV, "OVERSAMPLE", "1024"))
+const OVERSAMPLE = parse(Int, get(ENV, "OVERSAMPLE", "64"))
+const R_ORDER = parse(Int, get(ENV, "R", "12"))
 const XI0 = parse(Float64, get(ENV, "XI0", "0.0009"))
 const NEWTON_STEPS = parse(Int, get(ENV, "NEWTON_STEPS", "5"))
 const WIDEN = parse.(Float64, split(get(ENV, "WIDEN", "1,2,4,8,16"), ","))
@@ -67,8 +70,9 @@ xi_interval(ξ) = interval(Float64, rationalize(ξ))
 
 # ## Stage 1: the Galerkin matrix of the deterministic operator
 
-const CACHE = joinpath(OUT, "$SCRIPT.galerkin_T_a$(ALPHA)_b$(BETA)_K$(K)_os$(OVERSAMPLE).$HOST.jls")
-const P, HOW = deterministic_matrix(ALPHA, BETA, K; oversample = OVERSAMPLE, cache = CACHE)
+const CACHE = joinpath(OUT, "$SCRIPT.galerkin_T_a$(ALPHA)_b$(BETA)_K$(K)_os$(OVERSAMPLE)_R$(R_ORDER).$HOST.jls")
+const P, HOW = deterministic_matrix(ALPHA, BETA, K; oversample = OVERSAMPLE, route = :bernoulli,
+                                  R = R_ORDER, cache = CACHE)
 const P0 = galerkin_noise_matrix(P, 0.0, K; T = Float64)
 @printf("#   Galerkin matrix at K = %d from %d samples, %s\n", K, OVERSAMPLE * K, HOW)
 flush(stdout)
@@ -149,6 +153,7 @@ else
     record = joinpath(OUT, "$SCRIPT.lyapunov_zero$STAG.$COMMIT.$HOST.tsv")
     created = open_record(record, run_header(DiffusionExperiments, SCRIPT; alpha = ALPHA,
                                              beta = BETA, K = K, oversample = OVERSAMPLE,
+                                             route = "bernoulli", R = R_ORDER,
                                              xi0 = XI0, sobolev = something(SOBOLEV, "none")), COLS)
     done = last(read_record(record))
     @printf("# %s %s, %d rows already on record\n", created ? "started" : "continuing",
