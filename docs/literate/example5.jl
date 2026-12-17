@@ -73,7 +73,10 @@ const SIGMAS_CURVE = round.(exp10.(range(log10(0.005), log10(0.2); length = 48))
 const SIGMAS_ZOOM = round.(0.005:0.00025:0.015; digits = 5)
 const SIGMAS = haskey(ENV, "SIGMAS") ? parse.(Float64, split(ENV["SIGMAS"], ",")) :
                sort(unique([SIGMAS_TABLE; SIGMAS_CURVE; SIGMAS_ZOOM]); rev = true)
-const ETAS = collect(0.01:0.01:parse(Float64, get(ENV, "ETAMAX", "15.0")))
+## the eta grid ETAMIN:ETASTEP:ETAMAX, by default 0.01:0.01:15.0 as for the published numbers
+const ETA_GRID = parse.(Float64, (get(ENV, "ETAMIN", "0.01"), get(ENV, "ETASTEP", "0.01"),
+                                  get(ENV, "ETAMAX", "15.0")))
+const ETAS = collect(range(ETA_GRID[1], ETA_GRID[3]; step = ETA_GRID[2]))
 VERIFY || maximum(NLIST) <= K || error("every N must be <= K")
 
 @printf("# %s on %s, %d threads, commit %s\n", SCRIPT, HOST, Threads.nthreads(), COMMIT)
@@ -117,7 +120,7 @@ function certify_row(σ, N, etas)
 end
 
 function report(σ, N, r, best, enc, tb)
-    @printf("sigma = %-6g N = %4d: sigma^2 in [%s, %s], bound <= %s (eta %.2f, R_N <= %s, R_s <= %s, eps_N <= %s; %.1f s)\n",
+    @printf("sigma = %-6g N = %4d: sigma^2 in [%s, %s], bound <= %s (eta %.4g, R_N <= %s, R_s <= %s, eps_N <= %s; %.1f s)\n",
             σ, N, string(inf(enc)), string(sup(enc)), fmt_upper(best.total), best.η, fmt_upper(r.RN),
             fmt_upper(best.Rs), fmt_upper(r.εN), tb)
     flush(stdout)
@@ -155,7 +158,7 @@ else
     created = open_record(record, run_header(DiffusionExperiments, SCRIPT; alpha = ALPHA, beta = BETA,
                                              K = K, oversample = OVERSAMPLE, route = String(ROUTE),
                                              R = ROUTE === :bernoulli ? R_ORDER : "NA",
-                                             eta_grid = "0.01:0.01:$(ETAS[end])"), COLS)
+                                             eta_grid = "$(ETA_GRID[1]):$(ETA_GRID[2]):$(ETAS[end])"), COLS)
     done = recorded_keys(record, "sigma", "N")
     @printf("# %s %s, %d rows already on record\n", created ? "started" : "continuing",
             basename(record), length(done))
