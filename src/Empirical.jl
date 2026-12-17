@@ -292,7 +292,7 @@ function correlation_operator(name::AbstractString, N::Integer; T = BigFloat)
     elseif name == "doubling"
         doubling_bessel_matrix(N; T = T)
     elseif name == "unimodal_xi0.1"
-        unimodal_noise_matrix(3.5, 1, 0.1, N; oversample = 1024, T = T)
+        unimodal_noise_matrix(3.5, 1, 0.1, N; oversample = 1024, route = :aliasing, T = T)
     else
         error("unknown system $name")
     end

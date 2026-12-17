@@ -14,7 +14,7 @@
 #
 # - `gaussian_L2`: ``M_w \ge \|\rho_{\xi/2}\|_{L^2}``, which bounds ``\|N_\xi L_T\|_{L^2\to L^2}``;
 # - `unimodal_noise_matrix`: the matrix of ``N_\xi L_T`` from the Galerkin matrix of
-#   PlateauExperiment, aliasing included, from ``N'`` samples;
+#   `deterministic_matrix` (`route = :aliasing`), aliasing included, from ``N'`` samples;
 # - `theorem_bound_fourier_noise`: every input of thm:main at one ``N``, for each ``\eta``
 #   of a grid.
 #
@@ -83,7 +83,7 @@ const COLS = ["alpha", "beta", "xi", "oversample", "N", "prec", "eta", "b", "M_w
               "delta_N", "R_s", "eps_N", "d_N", "r_tilde", "E_P", "E_2", "E_mu", "bound",
               "sigma2_lo", "sigma2_hi", "lo_bits", "hi_bits", "t_matrix", "t_bound"]
 
-matrix(os, N) = unimodal_noise_matrix(ALPHA, BETA, XI, N; oversample = os, T = T)
+matrix(os, N) = unimodal_noise_matrix(ALPHA, BETA, XI, N; oversample = os, route = :aliasing, T = T)
 
 function certify_row(Q, etas)
     tb = @elapsed r = theorem_bound_fourier_noise(Q, XI / 2, etas, MW)

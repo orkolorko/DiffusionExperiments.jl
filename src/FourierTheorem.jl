@@ -2,7 +2,7 @@
 # P_w = 1, Rbar = max{1, R_N}, E_III = 0, k_N = 0. The matrix Q of Q_N = Pi_N L Pi_N is
 # an enclosure indexed by j = -N:N, with exact entries: the Fresnel matrix of FourierNoise.jl
 # (Lanford's map with noise), doubling_bessel_matrix of RigorousInvariantMeasures (the
-# perturbed doubling map), or the matrices of PlateauExperiment (the unimodal map with noise).
+# perturbed doubling map), or deterministic_matrix of Systems.jl (the unimodal map with noise).
 #
 #   the noisy examples, A_eta:                      theorem_bound_fourier_noise(Q, xi, etas, Mw)
 #   the perturbed doubling map, A_rho with L^1 aux: theorem_bound_fourier_strip(Q, certs, Mw)
