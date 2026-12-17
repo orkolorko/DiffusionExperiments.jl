@@ -27,6 +27,8 @@
 # row of the record. Re-running with the record present continues: candidates and widths on
 # record are not recomputed. `VERIFY=1 RECORD=<file>` evaluates every `certify` row again at
 # its own ``\xi_c``, ``w`` and ``K`` and checks that the new enclosures lie in the recorded ones.
+# `XIS=x1,x2,...` instead encloses ``\lambda`` and ``\lambda'`` at each of those points (``w = 0``,
+# stage `point`) into a record of its own, `lyapunov_scan`; points on record are not recomputed.
 
 using DiffusionExperiments
 using CertifiedObservables
@@ -58,6 +60,7 @@ const NEWTON_STEPS = parse(Int, get(ENV, "NEWTON_STEPS", "5"))
 const WIDEN = parse.(Float64, split(get(ENV, "WIDEN", "1,2,4,8,16"), ","))
 # SOBOLEV = s ≥ 2: the term ‖∂N P(f_ξ - f_K)‖ of the response bounded through the density in H^s
 # (noise_width_response(...; s), notes/linear_response.md of CertifiedObservables); unset: n1 D
+const XIS = (v = get(ENV, "XIS", ""); isempty(v) ? Float64[] : parse.(Float64, split(v, ",")))
 const SOBOLEV = (v = get(ENV, "SOBOLEV", ""); isempty(v) ? nothing : parse(Int, v))
 const STAG = SOBOLEV === nothing ? "" : ".H$(SOBOLEV)"
 const LOGA = log(interval(Float64, 2 * (1 + rationalize(BETA))))      # log a, a = 2(1 + β)
@@ -149,6 +152,24 @@ if VERIFY
     end
     @printf("# %d rows re-certified, %d differ\n", length(rows), bad[])
     bad[] == 0 || error("$(bad[]) rows of $file do not re-certify")
+elseif !isempty(XIS)
+    # ## Scan: λ and λ' at the points XIS, w = 0
+    record = joinpath(OUT, "$SCRIPT.lyapunov_scan$STAG.$COMMIT.$HOST.tsv")
+    created = open_record(record, run_header(DiffusionExperiments, SCRIPT; alpha = ALPHA,
+                                             beta = BETA, K = K, oversample = OVERSAMPLE,
+                                             route = "bernoulli", R = R_ORDER,
+                                             xis = join(XIS, ","), sobolev = something(SOBOLEV, "none")), COLS)
+    done = last(read_record(record))
+    @printf("# %s %s, %d rows already on record\n", created ? "started" : "continuing",
+            basename(record), length(done))
+    for ξ in XIS
+        any(d -> d["stage"] == "point" && parse(Float64, d["xi_c"]) == ξ, done) && continue
+        res, nt, t = attempt(ξ, 0.0)
+        report("point", ξ, 0.0, res, nt, t)
+        append_record(record, row("point", ξ, 0.0, res, nt, t))
+    end
+    created && save_environment(record)
+    @printf("# wrote %s\n", record)
 else
     record = joinpath(OUT, "$SCRIPT.lyapunov_zero$STAG.$COMMIT.$HOST.tsv")
     created = open_record(record, run_header(DiffusionExperiments, SCRIPT; alpha = ALPHA,
