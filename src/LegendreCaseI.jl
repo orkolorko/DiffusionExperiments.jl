@@ -58,7 +58,9 @@ The inputs of thm:main computed in ``U_N`` for ``φ = x^2``, from the Legendre G
   step of refinement, then enclosed as a thin vector), and ``ε_N = \|Q_Nh_N - h_N\|``;
 - ``R_N`` on ``U_N^0 = \operatorname{span}\{e_k : k \ge 1\}``: the verified SVD bound of the
   Float64 midpoint ``M_0`` of ``I - A_0``, lifted to the enclosure by the Banach lemma with
-  ``\|M - M_0\|_2 \le`` its Frobenius norm, as in `_fourier_discrete`; ``\bar R = \max\{1, R_N\}``;
+  ``\|M - M_0\|_2 \le Δ``, ``Δ`` the `_l2_opnorm_ball` of RigorousInvariantMeasures of the ball of
+  centre zero and radius ``|M - M_0|`` (entrywise, rounded up), as in `_fourier_resolvent`;
+  ``\bar R = \max\{1, R_N\}``;
 - ``μ_N = \langle φ, h_N\rangle``, ``g_N = Π_N(φh_N) - μ_Nh_N``, the computed ``\tilde u`` with
   ``ℓ(\tilde u) = 0`` and ``\|\tilde r\|``, ``\tilde r = (I - Q_N)\tilde u - g_N``;
 - ``\hat σ^2_N = 2\langle\tilde u, φ\rangle - \int φ^2h_N + μ_N^2`` (eq:sigma2-hat), the
@@ -82,7 +84,8 @@ function legendre_discrete(A::BallMatrix{T}; observable = nothing) where {T}
     M = [(i == j ? interval(T, 1) : interval(T, 0)) - Ai[i+1, j+1] for i = 1:N, j = 1:N]
     Mf = Float64.(mid.(M))
     minv = BallArithmetic.svd_bound_L2_opnorm_inverse(BallMatrix(Mf))
-    Δ = sqrt(sum(interval(T, mag(x - interval(T, y)))^2 for (x, y) in zip(M, Mf)))
+    D = [mag(x - interval(T, y)) for (x, y) in zip(M, Mf)]
+    Δ = interval(T, RigorousInvariantMeasures._l2_opnorm_ball(BallMatrix(zeros(T, N, N), D)))
     mi = interval(T, minv)
     sup(mi * Δ) < 1 || error("R_N not certified at N = $N")
     RN = mi / (1 - mi * Δ)
