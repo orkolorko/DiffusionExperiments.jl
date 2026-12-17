@@ -2,7 +2,7 @@
 
 julia_version = "1.13.3"
 manifest_format = "2.1"
-project_hash = "a95674a1b0570ac2c3c3187826e55acdddc50936"
+project_hash = "08316b7d89cdc1cecacf70759161f92910455fe8"
 
 [[deps.ADTypes]]
 deps = ["PrecompileTools"]
@@ -1259,11 +1259,11 @@ version = "1.7.1"
 
 [[deps.RigorousInvariantMeasures]]
 deps = ["Arpack", "BallArithmetic", "CertifiedPseudospectra", "FastRounding", "IntervalArithmetic", "IntervalOptimisation", "LinearAlgebra", "ProgressMeter", "SparseArrays", "StaticArrays", "TaylorSeries"]
-git-tree-sha1 = "142074d0bee947ba4a6a03ecb8903835202c598b"
-repo-rev = "ac9a2b42bc5c64079a3b3f16580f36f0b102f2bd"
+git-tree-sha1 = "7f4f7c89b2ff540ce7d92a80d6f72b4461af8850"
+repo-rev = "ac22c8bc443bcccaace85634efa72d78a5ff45ed"
 repo-url = "https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl"
 uuid = "6103b61f-200f-420b-b397-2cbeef157920"
-version = "0.4.0"
+version = "0.4.1"
 
     [deps.RigorousInvariantMeasures.extensions]
     ArbNumericsExt = "ArbNumerics"
