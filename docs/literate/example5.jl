@@ -56,6 +56,16 @@ const ALPHA = parse(Float64, VERIFY ? ONRECORD[1] : get(ENV, "ALPHA", "2"))
 const BETA = parse(Float64, VERIFY ? ONRECORD[2] : get(ENV, "BETA", "0.915"))
 const K = parse(Int, VERIFY ? ONRECORD[3] : get(ENV, "K", "512"))
 const OVERSAMPLE = parse(Int, VERIFY ? ONRECORD[4] : get(ENV, "OVERSAMPLE", "1024"))
+## ROUTE = bernoulli: the matrix by assemble_bernoulli of order R, no aliasing bound; the default,
+## aliasing, is the route of the published numbers, and of every record without a `route` column
+const ROUTE_R = if VERIFY
+    rows = last(read_record(ENV["RECORD"]))
+    only(unique((get(d, "route", "aliasing"), get(d, "R", "NA")) for d in rows))
+else
+    (get(ENV, "ROUTE", "aliasing"), get(ENV, "R", "12"))
+end
+const ROUTE = Symbol(ROUTE_R[1])
+const R_ORDER = ROUTE === :bernoulli ? parse(Int, ROUTE_R[2]) : 12   # R is not used by :aliasing
 const NLIST = parse.(Int, split(get(ENV, "NLIST", "128,256,512"), ","))
 const SIGMAS_TABLE = [0.2, 0.15, 0.1, 0.075, 0.05, 0.04, 0.03, 0.02, 0.015, 0.01, 0.0075, 0.005,
                       0.004, 0.003]
@@ -71,13 +81,15 @@ VERIFY || maximum(NLIST) <= K || error("every N must be <= K")
 # ## Stage 1: the Galerkin matrix of the deterministic operator
 #
 # At frequency ``K`` from ``N' = 1024K`` samples, aliasing included (`route = :aliasing`, the route
-# of the published numbers); read from the cache in
+# of the published numbers), or with `ROUTE=bernoulli` by `assemble_bernoulli` of order `R`; read
+# from the cache in
 # the output directory when it was built with the same parameters and the same
 # route and package, and assembled otherwise.
 
-const CACHE = joinpath(OUT, "$SCRIPT.galerkin_T_a$(ALPHA)_b$(BETA)_K$(K)_os$(OVERSAMPLE).$HOST.jls")
-const P, HOW = deterministic_matrix(ALPHA, BETA, K; oversample = OVERSAMPLE, route = :aliasing,
-                                  cache = CACHE)
+const CACHE = joinpath(OUT, "$SCRIPT.galerkin_T_a$(ALPHA)_b$(BETA)_K$(K)_os$(OVERSAMPLE)" *
+                            (ROUTE === :bernoulli ? "_R$(R_ORDER)" : "") * ".$HOST.jls")
+const P, HOW = deterministic_matrix(ALPHA, BETA, K; oversample = OVERSAMPLE, route = ROUTE,
+                                  R = R_ORDER, cache = CACHE)
 @printf("#   T_{%g,%g}, Galerkin matrix at K = %d from %d samples, %s\n", ALPHA, BETA, K,
         OVERSAMPLE * K, HOW)
 
@@ -90,7 +102,7 @@ const P, HOW = deterministic_matrix(ALPHA, BETA, K; oversample = OVERSAMPLE, rou
 
 const COLS = ["sigma", "N", "K", "oversample", "alpha", "beta", "eta", "b", "M_w", "R_N", "R_s",
               "eps_N", "d_N", "r_tilde", "E_P", "E_2", "E_mu", "bound", "sigma2_lo", "sigma2_hi",
-              "lo_bits", "hi_bits", "mu_N", "t_bound"]
+              "lo_bits", "hi_bits", "mu_N", "t_bound", "route", "R"]
 
 function certify_row(σ, N, etas)
     Mw = sup(gaussian_L2(σ; T = Float64))
@@ -141,7 +153,8 @@ if VERIFY
 else
     record = joinpath(OUT, "$SCRIPT.logistic_noise.$COMMIT.$HOST.tsv")
     created = open_record(record, run_header(DiffusionExperiments, SCRIPT; alpha = ALPHA, beta = BETA,
-                                             K = K, oversample = OVERSAMPLE,
+                                             K = K, oversample = OVERSAMPLE, route = String(ROUTE),
+                                             R = ROUTE === :bernoulli ? R_ORDER : "NA",
                                              eta_grid = "0.01:0.01:$(ETAS[end])"), COLS)
     done = recorded_keys(record, "sigma", "N")
     @printf("# %s %s, %d rows already on record\n", created ? "started" : "continuing",
@@ -159,7 +172,8 @@ else
                                   best.Rs, r.εN, best.dN, r.rnorm, best.EP, best.E2, best.Eμ,
                                   best.total, write_endpoint(inf(enc))[1],
                                   write_endpoint(sup(enc))[1], precision(inf(enc)),
-                                  precision(sup(enc)), mid(real(r.μN)), round(tb; digits = 1)])
+                                  precision(sup(enc)), mid(real(r.μN)), round(tb; digits = 1),
+                                  String(ROUTE), ROUTE === :bernoulli ? R_ORDER : "NA"])
     end
     # the Manifest of the run beside its record, and the numbers the paper quotes from it
     created && save_environment(record)
