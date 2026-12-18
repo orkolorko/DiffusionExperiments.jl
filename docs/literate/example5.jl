@@ -66,6 +66,11 @@ else
 end
 const ROUTE = Symbol(ROUTE_R[1])
 const R_ORDER = ROUTE === :bernoulli ? parse(Int, ROUTE_R[2]) : 12   # R is not used by :aliasing
+## SAMPLE_BITS = p: with ROUTE = bernoulli, the samples and their transform in BigFloat at p bits
+const SAMPLE_BITS_S = VERIFY ?
+    only(unique(get(d, "sample_bits", "NA") for d in last(read_record(ENV["RECORD"])))) :
+    get(ENV, "SAMPLE_BITS", "NA")
+const SAMPLE_BITS = SAMPLE_BITS_S == "NA" ? nothing : parse(Int, SAMPLE_BITS_S)
 const NLIST = parse.(Int, split(get(ENV, "NLIST", "128,256,512"), ","))
 const SIGMAS_TABLE = [0.2, 0.15, 0.1, 0.075, 0.05, 0.04, 0.03, 0.02, 0.015, 0.01, 0.0075, 0.005,
                       0.004, 0.003]
@@ -90,9 +95,10 @@ VERIFY || maximum(NLIST) <= K || error("every N must be <= K")
 # route and package, and assembled otherwise.
 
 const CACHE = joinpath(OUT, "$SCRIPT.galerkin_T_a$(ALPHA)_b$(BETA)_K$(K)_os$(OVERSAMPLE)" *
-                            (ROUTE === :bernoulli ? "_R$(R_ORDER)" : "") * ".$HOST.jls")
+                            (ROUTE === :bernoulli ? "_R$(R_ORDER)" : "") *
+                            (SAMPLE_BITS === nothing ? "" : "_bits$(SAMPLE_BITS)") * ".$HOST.jls")
 const P, HOW = deterministic_matrix(ALPHA, BETA, K; oversample = OVERSAMPLE, route = ROUTE,
-                                  R = R_ORDER, cache = CACHE)
+                                  R = R_ORDER, sample_bits = SAMPLE_BITS, cache = CACHE)
 @printf("#   T_{%g,%g}, Galerkin matrix at K = %d from %d samples, %s\n", ALPHA, BETA, K,
         OVERSAMPLE * K, HOW)
 
@@ -105,7 +111,7 @@ const P, HOW = deterministic_matrix(ALPHA, BETA, K; oversample = OVERSAMPLE, rou
 
 const COLS = ["sigma", "N", "K", "oversample", "alpha", "beta", "eta", "b", "M_w", "R_N", "R_s",
               "eps_N", "d_N", "r_tilde", "E_P", "E_2", "E_mu", "bound", "sigma2_lo", "sigma2_hi",
-              "lo_bits", "hi_bits", "mu_N", "t_bound", "route", "R"]
+              "lo_bits", "hi_bits", "mu_N", "t_bound", "route", "R", "sample_bits"]
 
 function certify_row(σ, N, etas)
     Mw = sup(gaussian_L2(σ; T = Float64))
@@ -158,6 +164,7 @@ else
     created = open_record(record, run_header(DiffusionExperiments, SCRIPT; alpha = ALPHA, beta = BETA,
                                              K = K, oversample = OVERSAMPLE, route = String(ROUTE),
                                              R = ROUTE === :bernoulli ? R_ORDER : "NA",
+                                             sample_bits = SAMPLE_BITS_S,
                                              eta_grid = "$(ETA_GRID[1]):$(ETA_GRID[2]):$(ETAS[end])"), COLS)
     done = recorded_keys(record, "sigma", "N")
     @printf("# %s %s, %d rows already on record\n", created ? "started" : "continuing",
@@ -176,7 +183,7 @@ else
                                   best.total, write_endpoint(inf(enc))[1],
                                   write_endpoint(sup(enc))[1], precision(inf(enc)),
                                   precision(sup(enc)), mid(real(r.μN)), round(tb; digits = 1),
-                                  String(ROUTE), ROUTE === :bernoulli ? R_ORDER : "NA"])
+                                  String(ROUTE), ROUTE === :bernoulli ? R_ORDER : "NA", SAMPLE_BITS_S])
     end
     # the Manifest of the run beside its record, and the numbers the paper quotes from it
     created && save_environment(record)

@@ -72,7 +72,8 @@ function doubling_annulus_certificates(ρs; δr = 1e-4, δR = 1e-9, n::Integer =
 end
 
 @doc raw"""
-    deterministic_matrix(α, β, K; oversample, route = :bernoulli, R = 12, cache = nothing) -> BallMatrix
+    deterministic_matrix(α, β, K; oversample, route = :bernoulli, R = 12, sample_bits = nothing,
+                         cache = nothing) -> BallMatrix
 
 The enclosure of the Galerkin matrix ``P_{jk} = \int_0^1 e^{2πiky}e^{-2πijT(y)}\,dy``, ``|j|, |k| \le K``,
 in the layout ``[0:K; -K:-1]``, of ``T_{α,β}(x) = β - (1 + β)|x|^α`` on ``[-1,1]`` reduced modulo 2, in
@@ -91,18 +92,30 @@ nearest `α`, with the ``N^{-2}`` bound of [`unimodal_aliasing_bound`](@ref) add
 the published examples 4 and 5, and the only one for `α` not an even integer, where ``T`` is not
 smooth at ``y = 1/2``. Any other combination throws.
 
+With `sample_bits = p` (route `:bernoulli` only) the samples, their transform and the correction
+are computed in `BigFloat` interval arithmetic at ``p`` bits and each entry is rounded outward to
+`Float64` (`assemble_bernoulli`'s keyword of the same name); ``β`` enters as the enclosure of the
+rational at that precision.
+
 With `cache` a path, the matrix is read from it when it was built with the same parameters by the
 same route and the same package, and written to it otherwise; the second value returned says which.
 """
 function deterministic_matrix(α::Real, β::Real, K::Integer; oversample::Integer,
                               route::Symbol = :bernoulli, R::Integer = 12,
+                              sample_bits::Union{Nothing,Integer} = nothing,
                               cache::Union{Nothing,AbstractString} = nothing)
     route in (:bernoulli, :aliasing) ||
         throw(ArgumentError("route must be :bernoulli or :aliasing, got :$route"))
     smooth = route === :bernoulli
     smooth && !(isinteger(α) && α > 0 && iseven(Int(α))) &&
         throw(ArgumentError("route = :bernoulli needs α an even positive integer, got α = $α"))
-    key = smooth ?
+    sample_bits === nothing || smooth ||
+        throw(ArgumentError("sample_bits is a keyword of route = :bernoulli only"))
+    key = smooth && sample_bits !== nothing ?
+          (alpha = Float64(α), beta = Float64(β), K = K, oversample = oversample, R = R,
+           sample_bits = Int(sample_bits), route = "assemble_bernoulli",
+           rim = basename(pkgdir(RigorousInvariantMeasures))) :
+          smooth ?
           (alpha = Float64(α), beta = Float64(β), K = K, oversample = oversample, R = R,
            route = "assemble_bernoulli", rim = basename(pkgdir(RigorousInvariantMeasures))) :
           (alpha = Float64(α), beta = Float64(β), K = K, oversample = oversample,
@@ -112,7 +125,8 @@ function deterministic_matrix(α::Real, β::Real, K::Integer; oversample::Intege
         c isa NamedTuple && haskey(c, :key) && c.key == key && return c.P, "read from $cache"
     end
     a, b = interval(rationalize(α)), interval(rationalize(β))
-    t = @elapsed P = smooth ? _bernoulli_matrix(Int(α), b, K, oversample * K, R) :
+    t = @elapsed P = smooth ?
+                     _bernoulli_matrix(Int(α), rationalize(β), K, oversample * K, R, sample_bits) :
                      _aliasing_matrix(a, b, K, oversample * K)
     cache === nothing && return P, "assembled in $(round(t; digits = 1)) s"
     mkpath(dirname(abspath(cache)))
@@ -172,9 +186,18 @@ end
 
 # T_{α,β} for α even, as a polynomial in y, and its Galerkin matrix by assemble_bernoulli; the
 # rectangles of the enclosure become disks containing them (BallArithmetic's conversion).
-function _bernoulli_matrix(α::Int, β::Interval, K::Integer, N::Integer, R::Integer)
-    T(y) = (1 + β) * (1 - (2y - 1)^α) / 2
-    return BallMatrix(assemble_bernoulli(FourierAdjoint(K, N), T; R = R).P)
+# β enters as the enclosure of the rational in the float type of the argument: with sample_bits,
+# at that BigFloat precision, so that the samples do not carry the radius of a Float64 β.
+function _bernoulli_matrix(α::Int, β::Rational, K::Integer, N::Integer, R::Integer,
+                           sample_bits::Union{Nothing,Integer})
+    βf = interval(Float64, β)
+    βb = setprecision(() -> interval(BigFloat, β), BigFloat, something(sample_bits, 256))
+    _β(::Type{Float64}) = βf
+    _β(::Type{BigFloat}) = βb
+    _ftype(::Interval{F}) where {F} = F
+    _ftype(t) = _ftype(t[0])                     # a Taylor1 jet: the type of its coefficients
+    T(y) = (1 + _β(_ftype(y))) * (1 - (2y - 1)^α) / 2
+    return BallMatrix(assemble_bernoulli(FourierAdjoint(K, N), T; R = R, sample_bits = sample_bits).P)
 end
 
 @doc raw"""
