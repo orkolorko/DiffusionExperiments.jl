@@ -96,18 +96,18 @@ println("wrote ", joinpath(OUT, "bound_vs_N.pdf"), " and density_poisson.pdf")
 
 # --- sigma^2 of the logistic map with noise, against the noise ----------------------------
 #
-# For each noise level of the record of example 5 in [0.005, 0.2], the certified enclosure
-# [sigma2_lo, sigma2_hi] at the N with the smallest bound, read from its decimals; the lower end
-# marked by a blue caret ∧ and the upper end by a red caret ∨, as in Figure 4 of the noise-induced
-# order paper (Galatolo, Monge, Nisoli 2020). Nothing joins the points. Left, the whole range on a
-# log axis, from the record of LOGISTIC_COMMIT (default ee36b2b, K = 512, the published one: the
-# newest record of the prefix is no longer it, since the K = 4096 runs of 2026-12-17/19 write records
-# of the same prefix). Right, on a linear axis from ZOOM_MIN (default 0.005) to 0.015: at each noise
-# level the enclosure of the newest record among those of the prefixes in ZOOM_PREFIXES
-# (comma-separated, default none) that has it, and else the one of the left panel.
+# For each noise level, the certified enclosure [sigma2_lo, sigma2_hi] at the N with the smallest
+# bound, read from its decimals; the lower end marked by a blue caret ∧ and the upper end by a red
+# caret ∨, as in Figure 4 of the noise-induced order paper (Galatolo, Monge, Nisoli 2020). Nothing
+# joins the points. The enclosures are those of the record of example 5 of LOGISTIC_COMMIT (default
+# ee36b2b, K = 512, the published one: the newest record of the prefix is no longer it, since the
+# K = 4096 runs of 2026-12-17/19 write records of the same prefix) in [0.005, 0.2], replaced or
+# completed, down to XI_MIN (default 0.005), by those of the records of the prefixes in
+# EXTRA_PREFIXES (comma-separated, default none; newer records replace older ones). Left, the
+# whole range on a log axis; right, [XI_MIN, 0.015] on a linear axis.
 const LOGISTIC_COMMIT = get(ENV, "LOGISTIC_COMMIT", "ee36b2b")
-const ZOOM_MIN = parse(Float64, get(ENV, "ZOOM_MIN", "0.005"))
-const ZOOM_PREFIXES = filter(!isempty, split(get(ENV, "ZOOM_PREFIXES", ""), ","))
+const XI_MIN = parse(Float64, get(ENV, "XI_MIN", "0.005"))
+const EXTRA_PREFIXES = filter(!isempty, split(get(ENV, "EXTRA_PREFIXES", ""), ","))
 lfile = joinpath(DATA, "example5.logistic_noise.$LOGISTIC_COMMIT.$HOST.tsv")
 println("reading ", basename(lfile))
 # per noise level, the row with the smallest bound
@@ -123,13 +123,25 @@ end
 enclosure(b, σs) = ([Float64(parse(BigFloat, b[σ]["sigma2_lo"]), RoundDown) for σ in σs],
                     [Float64(parse(BigFloat, b[σ]["sigma2_hi"]), RoundUp) for σ in σs])
 lbest = best_rows(last(read_record(lfile)), σ -> 0.005 <= σ <= 0.2)
+lsrc = Dict(σ => basename(lfile) for σ in keys(lbest))
+for prefix in EXTRA_PREFIXES, f in records(DATA, prefix; host = HOST)   # oldest first: newer replace
+    println("reading ", basename(f))
+    for (σ, d) in best_rows(last(read_record(f)), σ -> XI_MIN <= σ <= 0.2)
+        lbest[σ] = d
+        lsrc[σ] = basename(f)
+    end
+end
 σs = sort(collect(keys(lbest)))
 lo, hi = enclosure(lbest, σs)
+for f in unique(values(lsrc))
+    @printf("logistic: %d noise levels from %s\n", count(==(f), values(lsrc)), f)
+end
 @printf("logistic: %d noise levels, largest radius %.3g at sigma = %g\n", length(σs),
         maximum((hi .- lo) ./ 2), σs[argmax(hi .- lo)])
 fig = Figure(size = (640, 260))
 ax = Axis(fig[1, 1]; xscale = log10, xlabel = "ξ", ylabel = "σ²(cos 2πx)",
-          xticks = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2], xgridvisible = false,
+          xticks = filter(>=(XI_MIN), [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2]),
+          xgridvisible = false,
           ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
 const BLUE, RED = "#2a78d6", "#d03030"
 # carets, as in Figure 4 of Galatolo, Monge and Nisoli (2020): the tip of each caret is the bound,
@@ -144,25 +156,12 @@ const CARET_DOWN = BezierPath([MoveTo(Point2f(0, 0)), LineTo(Point2f(0.5, 1)), L
 bounds!(a, x, l, h, ms) = (scatter!(a, x, l; marker = CARET_UP, color = BLUE, markersize = ms);
                            scatter!(a, x, h; marker = CARET_DOWN, color = RED, markersize = ms))
 bounds!(ax, σs, lo, hi, 6)
-zbest = Dict(σ => d for (σ, d) in lbest if ZOOM_MIN <= σ <= 0.015)
-zsrc = Dict(σ => basename(lfile) for σ in keys(zbest))
-for prefix in ZOOM_PREFIXES, f in records(DATA, prefix; host = HOST)   # oldest first: newer replace
-    println("reading ", basename(f))
-    for (σ, d) in best_rows(last(read_record(f)), σ -> ZOOM_MIN <= σ <= 0.015)
-        zbest[σ] = d
-        zsrc[σ] = basename(f)
-    end
-end
-σz = sort(collect(keys(zbest)))
-loz, hiz = enclosure(zbest, σz)
-for f in unique(values(zsrc))
-    @printf("logistic, zoom: %d noise levels from %s\n", count(==(f), values(zsrc)), f)
-end
-@printf("logistic, zoom: %d noise levels in [%g, 0.015], largest radius %.3g\n", length(σz), ZOOM_MIN,
-        maximum((hiz .- loz) ./ 2))
+z = σs .<= 0.015
+@printf("logistic, zoom: %d noise levels in [%g, 0.015], largest radius %.3g\n", count(z), XI_MIN,
+        maximum((hi[z] .- lo[z]) ./ 2))
 axz = Axis(fig[1, 2]; xlabel = "ξ", xgridvisible = false,
            ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
-bounds!(axz, σz, loz, hiz, 7)
+bounds!(axz, σs[z], lo[z], hi[z], 7)
 save(joinpath(OUT, "sigma2_vs_noise.pdf"), fig)
 println("wrote ", joinpath(OUT, "sigma2_vs_noise.pdf"))
 
