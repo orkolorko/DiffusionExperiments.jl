@@ -181,6 +181,39 @@ end
 save(joinpath(OUT, "sigma2_vs_noise.pdf"), fig)
 println("wrote ", joinpath(OUT, "sigma2_vs_noise.pdf"))
 
+# --- mean of cos 2πx against the noise level, logistic map ---------------------------------
+# The same rows as the figure above. The record holds mu_N as the midpoint, to the last bit, of the
+# real part of the interval (h_N(-1) + h_N(1))/2, whose two summands are Float64 points (h_N is a
+# point vector), so the midpoint is within 2 eps(mu_N) of that number; and |mu - mu_N| <= c_N =
+# ||phi|| d_N = d_N/sqrt(2) by thm:main, with d_N recorded as an upper bound. The enclosure
+# mu_N -+ (c_N + 2 eps(mu_N)) is formed with nextfloat/prevfloat after each rounded operation.
+function mean_enclosure(d)
+    μ = parse(Float64, d["mu_N"])
+    cN = nextfloat(nextfloat(sqrt(0.5)) * parse(Float64, d["d_N"]))
+    r = nextfloat(cN + 2eps(μ))
+    return prevfloat(μ - r), nextfloat(μ + r)
+end
+mlo = [mean_enclosure(lbest[σ])[1] for σ in σs]
+mhi = [mean_enclosure(lbest[σ])[2] for σ in σs]
+@printf("logistic, mean: largest radius %.3g at sigma = %g\n", maximum((mhi .- mlo) ./ 2),
+        σs[argmax(mhi .- mlo)])
+fig = Figure(size = (640, 260))
+axm = Axis(fig[1, 1]; xscale = log10, xlabel = "ξ", ylabel = rich("∫ cos 2πx dμ", subscript("ξ")),
+           xticks = filter(>=(XI_MIN), [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2]),
+           xgridvisible = false,
+           ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
+bounds!(axm, σs, mlo, mhi, 6)
+axmz = Axis(fig[1, 2]; xlabel = "ξ", xgridvisible = false,
+            ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
+bounds!(axmz, σs[z], mlo[z], mhi[z], 7)
+for a in (axm, axmz)
+    ξlo >= XI_MIN || continue
+    vspan!(a, ξlo, ξhi; color = (ZCOL, 0.25))
+    vlines!(a, [ξlo, ξhi]; color = (ZCOL, 0.5), linewidth = 0.75)
+end
+save(joinpath(OUT, "mean_vs_noise.pdf"), fig)
+println("wrote ", joinpath(OUT, "mean_vs_noise.pdf"))
+
 # --- histograms of (S_n - n mu_N)/sqrt(n) against N(0, sigma^2_cert) ----------------------
 hsys = [("lanford_x2", "Lanford, φ = x²"), ("doubling", "perturbed doubling, φ = cos 2πx"),
         ("unimodal_xi0.1", "unimodal, ξ = 0.1, φ = cos πx"), ("noise_xi0.1", "Lanford, ξ = 0.1, φ = cos 2πx")]
