@@ -124,7 +124,9 @@ function best_rows(rs, keep)
 end
 enclosure(b, σs) = ([Float64(parse(BigFloat, b[σ]["sigma2_lo"]), RoundDown) for σ in σs],
                     [Float64(parse(BigFloat, b[σ]["sigma2_hi"]), RoundUp) for σ in σs])
-lbest = best_rows(last(read_record(lfile)), σ -> 0.005 <= σ <= 0.2)
+# BASE_MIN (default 0.005): the lowest noise level taken from the record of LOGISTIC_COMMIT
+const BASE_MIN = parse(Float64, get(ENV, "BASE_MIN", "0.005"))
+lbest = best_rows(last(read_record(lfile)), σ -> BASE_MIN <= σ <= 0.2)
 lsrc = Dict(σ => basename(lfile) for σ in keys(lbest))
 # an entry of EXTRA_PREFIXES ending in .tsv is one record of DATA, taken as it stands
 for prefix in EXTRA_PREFIXES, f in (endswith(prefix, ".tsv") ? [joinpath(DATA, prefix)] :
