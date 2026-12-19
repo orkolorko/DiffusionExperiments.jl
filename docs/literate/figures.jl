@@ -100,18 +100,31 @@ println("wrote ", joinpath(OUT, "bound_vs_N.pdf"), " and density_poisson.pdf")
 # [sigma2_lo, sigma2_hi] at the N with the smallest bound, read from its decimals; the lower end
 # marked by a blue caret ∧ and the upper end by a red caret ∨, as in Figure 4 of the noise-induced
 # order paper (Galatolo, Monge, Nisoli 2020). Nothing joins the points. Left, the whole range on a
-# log axis; right, [0.005, 0.015] on a linear axis.
-lrows = rows("example5.logistic_noise")
-lbest = Dict{Float64,Dict{String,String}}()
-for d in lrows
-    σ = parse(Float64, d["sigma"])
-    0.005 <= σ <= 0.2 || continue
-    (!haskey(lbest, σ) || parse(BigFloat, d["bound"]) < parse(BigFloat, lbest[σ]["bound"])) &&
-        (lbest[σ] = d)
+# log axis, from the record of LOGISTIC_COMMIT (default ee36b2b, K = 512, the published one: the
+# newest record of the prefix is no longer it, since the K = 4096 runs of 2026-12-17/19 write records
+# of the same prefix). Right, on a linear axis from ZOOM_MIN (default 0.005) to 0.015: at each noise
+# level the enclosure of the newest record among those of the prefixes in ZOOM_PREFIXES
+# (comma-separated, default none) that has it, and else the one of the left panel.
+const LOGISTIC_COMMIT = get(ENV, "LOGISTIC_COMMIT", "ee36b2b")
+const ZOOM_MIN = parse(Float64, get(ENV, "ZOOM_MIN", "0.005"))
+const ZOOM_PREFIXES = filter(!isempty, split(get(ENV, "ZOOM_PREFIXES", ""), ","))
+lfile = joinpath(DATA, "example5.logistic_noise.$LOGISTIC_COMMIT.$HOST.tsv")
+println("reading ", basename(lfile))
+# per noise level, the row with the smallest bound
+function best_rows(rs, keep)
+    b = Dict{Float64,Dict{String,String}}()
+    for d in rs
+        σ = parse(Float64, d["sigma"])
+        keep(σ) || continue
+        (!haskey(b, σ) || parse(BigFloat, d["bound"]) < parse(BigFloat, b[σ]["bound"])) && (b[σ] = d)
+    end
+    return b
 end
+enclosure(b, σs) = ([Float64(parse(BigFloat, b[σ]["sigma2_lo"]), RoundDown) for σ in σs],
+                    [Float64(parse(BigFloat, b[σ]["sigma2_hi"]), RoundUp) for σ in σs])
+lbest = best_rows(last(read_record(lfile)), σ -> 0.005 <= σ <= 0.2)
 σs = sort(collect(keys(lbest)))
-lo = [Float64(parse(BigFloat, lbest[σ]["sigma2_lo"]), RoundDown) for σ in σs]
-hi = [Float64(parse(BigFloat, lbest[σ]["sigma2_hi"]), RoundUp) for σ in σs]
+lo, hi = enclosure(lbest, σs)
 @printf("logistic: %d noise levels, largest radius %.3g at sigma = %g\n", length(σs),
         maximum((hi .- lo) ./ 2), σs[argmax(hi .- lo)])
 fig = Figure(size = (640, 260))
@@ -131,11 +144,25 @@ const CARET_DOWN = BezierPath([MoveTo(Point2f(0, 0)), LineTo(Point2f(0.5, 1)), L
 bounds!(a, x, l, h, ms) = (scatter!(a, x, l; marker = CARET_UP, color = BLUE, markersize = ms);
                            scatter!(a, x, h; marker = CARET_DOWN, color = RED, markersize = ms))
 bounds!(ax, σs, lo, hi, 6)
-z = 0.005 .<= σs .<= 0.015
-@printf("logistic, zoom: %d noise levels in [0.005, 0.015]\n", count(z))
-axz = Axis(fig[1, 2]; xlabel = "ξ", xticks = 0.005:0.0025:0.015, xgridvisible = false,
+zbest = Dict(σ => d for (σ, d) in lbest if ZOOM_MIN <= σ <= 0.015)
+zsrc = Dict(σ => basename(lfile) for σ in keys(zbest))
+for prefix in ZOOM_PREFIXES, f in records(DATA, prefix; host = HOST)   # oldest first: newer replace
+    println("reading ", basename(f))
+    for (σ, d) in best_rows(last(read_record(f)), σ -> ZOOM_MIN <= σ <= 0.015)
+        zbest[σ] = d
+        zsrc[σ] = basename(f)
+    end
+end
+σz = sort(collect(keys(zbest)))
+loz, hiz = enclosure(zbest, σz)
+for f in unique(values(zsrc))
+    @printf("logistic, zoom: %d noise levels from %s\n", count(==(f), values(zsrc)), f)
+end
+@printf("logistic, zoom: %d noise levels in [%g, 0.015], largest radius %.3g\n", length(σz), ZOOM_MIN,
+        maximum((hiz .- loz) ./ 2))
+axz = Axis(fig[1, 2]; xlabel = "ξ", xgridvisible = false,
            ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
-bounds!(axz, σs[z], lo[z], hi[z], 7)
+bounds!(axz, σz, loz, hiz, 7)
 save(joinpath(OUT, "sigma2_vs_noise.pdf"), fig)
 println("wrote ", joinpath(OUT, "sigma2_vs_noise.pdf"))
 
