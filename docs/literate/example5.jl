@@ -81,6 +81,9 @@ const SIGMAS = haskey(ENV, "SIGMAS") ? parse.(Float64, split(ENV["SIGMAS"], ",")
 ## the eta grid ETAMIN:ETASTEP:ETAMAX, by default 0.01:0.01:15.0 as for the published numbers
 const ETA_GRID = parse.(Float64, (get(ENV, "ETAMIN", "0.01"), get(ENV, "ETASTEP", "0.01"),
                                   get(ENV, "ETAMAX", "15.0")))
+## TAG = name: the record is example5.logistic_noise_<name>.<commit>.<host>.tsv, for a second run
+## at one commit with other settings (a run appends to a record of the same name)
+const TAG = haskey(ENV, "TAG") ? "_" * ENV["TAG"] : ""
 const ETAS = collect(range(ETA_GRID[1], ETA_GRID[3]; step = ETA_GRID[2]))
 VERIFY || maximum(NLIST) <= K || error("every N must be <= K")
 
@@ -160,7 +163,7 @@ if VERIFY
     @printf("# %d rows re-certified, %d differ\n", length(rows), bad)
     bad == 0 || error("$bad rows of $file do not re-certify")
 else
-    record = joinpath(OUT, "$SCRIPT.logistic_noise.$COMMIT.$HOST.tsv")
+    record = joinpath(OUT, "$SCRIPT.logistic_noise$(TAG).$COMMIT.$HOST.tsv")
     created = open_record(record, run_header(DiffusionExperiments, SCRIPT; alpha = ALPHA, beta = BETA,
                                              K = K, oversample = OVERSAMPLE, route = String(ROUTE),
                                              R = ROUTE === :bernoulli ? R_ORDER : "NA",
