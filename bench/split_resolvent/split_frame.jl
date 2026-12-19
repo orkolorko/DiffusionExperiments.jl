@@ -5,19 +5,20 @@
 # left and right Ritz singular vectors, rank-revealing QR), the far block is certified by
 # certify_far_block inside certify_split (order m, target R), and resolvent_floor at z = 1 bounds
 # σ_min(I - A) from below.
-#     julia --project=<CertifiedPseudospectra> -t 32 split_frame.jl INFILE R1,R2,...
+#     julia --project=<CertifiedPseudospectra> -t 32 split_frame.jl INFILE R ks1,ks2,...|auto
 using CertifiedPseudospectra, BallArithmetic, Serialization, Printf
 d = deserialize(ARGS[1])
-Rs = parse.(Float64, split(ARGS[2], ","))
+R = parse(Float64, ARGS[2])
+kss = ARGS[3] == "auto" ? [nothing] : parse.(Int, split(ARGS[3], ","))
 A = BallMatrix(d.c, d.r)
 op = LinOp(A)
 n = size(A, 1)
 @printf("xi = %g N = %d: full SVD route R_N <= %.9g in %.1f s\n", d.xi, d.N, d.RN, d.t_full)
 Am = d.c
 Amh = Matrix(adjoint(Am))
-for R in Rs
+for ks in kss
     t = @elapsed begin
-        h = helper_diagnose(op, R; verbose = true)
+        h = helper_diagnose(op, R; ks = ks, verbose = true)
         Q, info = two_sided_frame(x -> Am * x, x -> Amh * x, n, R; ks = h.ks, T = ComplexF64)
         sc = certify_split(op, Q; compression = :none, order = h.m, target = R)
         rf = resolvent_floor(sc, 1.0)
