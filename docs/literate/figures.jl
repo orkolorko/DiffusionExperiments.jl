@@ -103,11 +103,14 @@ println("wrote ", joinpath(OUT, "bound_vs_N.pdf"), " and density_poisson.pdf")
 # ee36b2b, K = 512, the published one: the newest record of the prefix is no longer it, since the
 # K = 4096 runs of 2026-12-17/19 write records of the same prefix) in [0.005, 0.2], replaced or
 # completed, down to XI_MIN (default 0.005), by those of the records of the prefixes in
-# EXTRA_PREFIXES (comma-separated, default none; newer records replace older ones). Left, the
-# whole range on a log axis; right, [XI_MIN, 0.015] on a linear axis.
+# EXTRA_PREFIXES (comma-separated, default none; later entries and, within a prefix, newer
+# records replace earlier ones). Left, the
+# whole range on a log axis; right, the noise levels in ZOOM = "lo,hi" (default XI_MIN,0.015) on a
+# linear axis.
 const LOGISTIC_COMMIT = get(ENV, "LOGISTIC_COMMIT", "ee36b2b")
 const XI_MIN = parse(Float64, get(ENV, "XI_MIN", "0.005"))
 const EXTRA_PREFIXES = filter(!isempty, split(get(ENV, "EXTRA_PREFIXES", ""), ","))
+const ZOOM = parse.(Float64, split(get(ENV, "ZOOM", "$XI_MIN,0.015"), ","))
 lfile = joinpath(DATA, "example5.logistic_noise.$LOGISTIC_COMMIT.$HOST.tsv")
 println("reading ", basename(lfile))
 # per noise level, the row with the smallest bound
@@ -124,7 +127,9 @@ enclosure(b, σs) = ([Float64(parse(BigFloat, b[σ]["sigma2_lo"]), RoundDown) fo
                     [Float64(parse(BigFloat, b[σ]["sigma2_hi"]), RoundUp) for σ in σs])
 lbest = best_rows(last(read_record(lfile)), σ -> 0.005 <= σ <= 0.2)
 lsrc = Dict(σ => basename(lfile) for σ in keys(lbest))
-for prefix in EXTRA_PREFIXES, f in records(DATA, prefix; host = HOST)   # oldest first: newer replace
+# an entry of EXTRA_PREFIXES ending in .tsv is one record of DATA, taken as it stands
+for prefix in EXTRA_PREFIXES, f in (endswith(prefix, ".tsv") ? [joinpath(DATA, prefix)] :
+                                    records(DATA, prefix; host = HOST))   # oldest first: newer replace
     println("reading ", basename(f))
     for (σ, d) in best_rows(last(read_record(f)), σ -> XI_MIN <= σ <= 0.2)
         lbest[σ] = d
@@ -156,8 +161,8 @@ const CARET_DOWN = BezierPath([MoveTo(Point2f(0, 0)), LineTo(Point2f(0.5, 1)), L
 bounds!(a, x, l, h, ms) = (scatter!(a, x, l; marker = CARET_UP, color = BLUE, markersize = ms);
                            scatter!(a, x, h; marker = CARET_DOWN, color = RED, markersize = ms))
 bounds!(ax, σs, lo, hi, 6)
-z = σs .<= 0.015
-@printf("logistic, zoom: %d noise levels in [%g, 0.015], largest radius %.3g\n", count(z), XI_MIN,
+z = ZOOM[1] .<= σs .<= ZOOM[2]
+@printf("logistic, zoom: %d noise levels in [%g, %g], largest radius %.3g\n", count(z), ZOOM...,
         maximum((hi[z] .- lo[z]) ./ 2))
 axz = Axis(fig[1, 2]; xlabel = "ξ", xgridvisible = false,
            ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
@@ -173,8 +178,8 @@ yrow = only(filter(d -> d["stage"] == "certify" && d["unique"] == "true", last(r
 ξhi = Float64(parse(BigFloat, yrow["N_hi"]), RoundUp)
 @printf("Lyapunov zero: unique in [%.12g, %.12g], width %.3g\n", ξlo, ξhi, ξhi - ξlo)
 const ZCOL = "#7a3fb0"
-for a in (ax, axz)
-    ξlo >= XI_MIN || continue
+for (a, l) in ((ax, XI_MIN), (axz, ZOOM[1]))
+    ξlo >= l || continue
     vspan!(a, ξlo, ξhi; color = (ZCOL, 0.25))
     vlines!(a, [ξlo, ξhi]; color = (ZCOL, 0.5), linewidth = 0.75)
 end
@@ -206,8 +211,8 @@ bounds!(axm, σs, mlo, mhi, 6)
 axmz = Axis(fig[1, 2]; xlabel = "ξ", xgridvisible = false,
             ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
 bounds!(axmz, σs[z], mlo[z], mhi[z], 7)
-for a in (axm, axmz)
-    ξlo >= XI_MIN || continue
+for (a, l) in ((axm, XI_MIN), (axmz, ZOOM[1]))
+    ξlo >= l || continue
     vspan!(a, ξlo, ξhi; color = (ZCOL, 0.25))
     vlines!(a, [ξlo, ξhi]; color = (ZCOL, 0.5), linewidth = 0.75)
 end
