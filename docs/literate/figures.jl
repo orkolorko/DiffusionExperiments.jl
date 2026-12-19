@@ -162,6 +162,22 @@ z = σs .<= 0.015
 axz = Axis(fig[1, 2]; xlabel = "ξ", xgridvisible = false,
            ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
 bounds!(axz, σs[z], lo[z], hi[z], 7)
+# the zero of the Lyapunov exponent of the noisy logistic map, certified unique in [N_lo, N_hi] by
+# example 11 (the `certify` row of the record of LYAPUNOV_COMMIT, default 1a9e5d3, K = 2048), drawn
+# as a transparent band of that width with its two edges, on each panel whose range contains it
+const LYAPUNOV_COMMIT = get(ENV, "LYAPUNOV_COMMIT", "1a9e5d3")
+yfile = joinpath(DATA, "example11.lyapunov_zero.$LYAPUNOV_COMMIT.$HOST.tsv")
+println("reading ", basename(yfile))
+yrow = only(filter(d -> d["stage"] == "certify" && d["unique"] == "true", last(read_record(yfile))))
+ξlo = Float64(parse(BigFloat, yrow["N_lo"]), RoundDown)
+ξhi = Float64(parse(BigFloat, yrow["N_hi"]), RoundUp)
+@printf("Lyapunov zero: unique in [%.12g, %.12g], width %.3g\n", ξlo, ξhi, ξhi - ξlo)
+const ZCOL = "#7a3fb0"
+for a in (ax, axz)
+    ξlo >= XI_MIN || continue
+    vspan!(a, ξlo, ξhi; color = (ZCOL, 0.25))
+    vlines!(a, [ξlo, ξhi]; color = (ZCOL, 0.5), linewidth = 0.75)
+end
 save(joinpath(OUT, "sigma2_vs_noise.pdf"), fig)
 println("wrote ", joinpath(OUT, "sigma2_vs_noise.pdf"))
 
