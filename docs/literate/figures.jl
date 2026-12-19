@@ -104,9 +104,8 @@ println("wrote ", joinpath(OUT, "bound_vs_N.pdf"), " and density_poisson.pdf")
 # K = 4096 runs of 2026-12-17/19 write records of the same prefix) in [0.005, 0.2], replaced or
 # completed, down to XI_MIN (default 0.005), by those of the records of the prefixes in
 # EXTRA_PREFIXES (comma-separated, default none; later entries and, within a prefix, newer
-# records replace earlier ones). Left, the
-# whole range on a log axis; right, the noise levels in ZOOM = "lo,hi" (default XI_MIN,0.015) on a
-# linear axis.
+# records replace earlier ones). Three panels, drawn below.
+# ZOOM = "lo,hi" (default XI_MIN,0.015) is the range of the middle panel.
 const LOGISTIC_COMMIT = get(ENV, "LOGISTIC_COMMIT", "ee36b2b")
 const XI_MIN = parse(Float64, get(ENV, "XI_MIN", "0.005"))
 const EXTRA_PREFIXES = filter(!isempty, split(get(ENV, "EXTRA_PREFIXES", ""), ","))
@@ -143,11 +142,6 @@ for f in unique(values(lsrc))
 end
 @printf("logistic: %d noise levels, largest radius %.3g at sigma = %g\n", length(σs),
         maximum((hi .- lo) ./ 2), σs[argmax(hi .- lo)])
-fig = Figure(size = (640, 260))
-ax = Axis(fig[1, 1]; xscale = log10, xlabel = "ξ", ylabel = "σ²(cos 2πx)",
-          xticks = filter(>=(XI_MIN), [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2]),
-          xgridvisible = false,
-          ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
 const BLUE, RED = "#2a78d6", "#d03030"
 # carets, as in Figure 4 of Galatolo, Monge and Nisoli (2020): the tip of each caret is the bound,
 # ∧ below the lower end and ∨ above the upper end, so that the enclosure lies between the tips. The
@@ -160,36 +154,13 @@ const CARET_DOWN = BezierPath([MoveTo(Point2f(0, 0)), LineTo(Point2f(0.5, 1)), L
                                ClosePath()])
 bounds!(a, x, l, h, ms) = (scatter!(a, x, l; marker = CARET_UP, color = BLUE, markersize = ms);
                            scatter!(a, x, h; marker = CARET_DOWN, color = RED, markersize = ms))
-bounds!(ax, σs, lo, hi, 6)
 z = ZOOM[1] .<= σs .<= ZOOM[2]
 @printf("logistic, zoom: %d noise levels in [%g, %g], largest radius %.3g\n", count(z), ZOOM...,
         maximum((hi[z] .- lo[z]) ./ 2))
-axz = Axis(fig[1, 2]; xlabel = "ξ", xgridvisible = false,
-           ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
-bounds!(axz, σs[z], lo[z], hi[z], 7)
-# the zero of the Lyapunov exponent of the noisy logistic map, certified unique in [N_lo, N_hi] by
-# example 11 (the `certify` row of the record of LYAPUNOV_COMMIT, default 1a9e5d3, K = 2048), drawn
-# as a transparent band of that width with its two edges, on each panel whose range contains it
-const LYAPUNOV_COMMIT = get(ENV, "LYAPUNOV_COMMIT", "1a9e5d3")
-yfile = joinpath(DATA, "example11.lyapunov_zero.$LYAPUNOV_COMMIT.$HOST.tsv")
-println("reading ", basename(yfile))
-yrow = only(filter(d -> d["stage"] == "certify" && d["unique"] == "true", last(read_record(yfile))))
-ξlo = Float64(parse(BigFloat, yrow["N_lo"]), RoundDown)
-ξhi = Float64(parse(BigFloat, yrow["N_hi"]), RoundUp)
-@printf("Lyapunov zero: unique in [%.12g, %.12g], width %.3g\n", ξlo, ξhi, ξhi - ξlo)
-const ZCOL = "#7a3fb0"
-for (a, l) in ((ax, XI_MIN), (axz, ZOOM[1]))
-    ξlo >= l || continue
-    vspan!(a, ξlo, ξhi; color = (ZCOL, 0.25))
-    vlines!(a, [ξlo, ξhi]; color = (ZCOL, 0.5), linewidth = 0.75)
-end
-save(joinpath(OUT, "sigma2_vs_noise.pdf"), fig)
-println("wrote ", joinpath(OUT, "sigma2_vs_noise.pdf"))
 
-# --- mean of cos 2πx against the noise level, logistic map ---------------------------------
-# The same rows as the figure above. The record holds mu_N as the midpoint, to the last bit, of the
-# real part of the interval (h_N(-1) + h_N(1))/2, whose two summands are Float64 points (h_N is a
-# point vector), so the midpoint is within 2 eps(mu_N) of that number; and |mu - mu_N| <= c_N =
+# The mean of cos 2πx, from the same rows. The record holds mu_N as the midpoint, to the last bit,
+# of the real part of the interval (h_N(-1) + h_N(1))/2, whose two summands are Float64 points (h_N
+# is a point vector), so the midpoint is within 2 eps(mu_N) of that number; and |mu - mu_N| <= c_N =
 # ||phi|| d_N = d_N/sqrt(2) by thm:main, with d_N recorded as an upper bound. The enclosure
 # mu_N -+ (c_N + 2 eps(mu_N)) is formed with nextfloat/prevfloat after each rounded operation.
 function mean_enclosure(d)
@@ -202,22 +173,41 @@ mlo = [mean_enclosure(lbest[σ])[1] for σ in σs]
 mhi = [mean_enclosure(lbest[σ])[2] for σ in σs]
 @printf("logistic, mean: largest radius %.3g at sigma = %g\n", maximum((mhi .- mlo) ./ 2),
         σs[argmax(mhi .- mlo)])
-fig = Figure(size = (640, 260))
-axm = Axis(fig[1, 1]; xscale = log10, xlabel = "ξ", ylabel = rich("∫ cos 2πx dμ", subscript("ξ")),
-           xticks = filter(>=(XI_MIN), [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2]),
-           xgridvisible = false,
-           ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
-bounds!(axm, σs, mlo, mhi, 6)
-axmz = Axis(fig[1, 2]; xlabel = "ξ", xgridvisible = false,
-            ygridcolor = (:black, 0.08), topspinevisible = false, rightspinevisible = false)
-bounds!(axmz, σs[z], mlo[z], mhi[z], 7)
-for (a, l) in ((axm, XI_MIN), (axmz, ZOOM[1]))
+
+# the zero of the Lyapunov exponent of the noisy logistic map, certified unique in [N_lo, N_hi] by
+# example 11 (the `certify` row of the record of LYAPUNOV_COMMIT, default 1a9e5d3, K = 2048), drawn
+# as a transparent band of that width with its two edges, on each panel
+const LYAPUNOV_COMMIT = get(ENV, "LYAPUNOV_COMMIT", "1a9e5d3")
+yfile = joinpath(DATA, "example11.lyapunov_zero.$LYAPUNOV_COMMIT.$HOST.tsv")
+println("reading ", basename(yfile))
+yrow = only(filter(d -> d["stage"] == "certify" && d["unique"] == "true", last(read_record(yfile))))
+ξlo = Float64(parse(BigFloat, yrow["N_lo"]), RoundDown)
+ξhi = Float64(parse(BigFloat, yrow["N_hi"]), RoundUp)
+@printf("Lyapunov zero: unique in [%.12g, %.12g], width %.3g\n", ξlo, ξhi, ξhi - ξlo)
+const ZCOL = "#7a3fb0"
+
+# Three panels: sigma^2 on the whole range, log axis; sigma^2 on ZOOM, linear axis; the mean on the
+# whole range, log axis.
+fig = Figure(size = (640, 230))
+logticks = filter(>=(XI_MIN), [0.001, 0.01, 0.1])
+style = (; xgridvisible = false, ygridcolor = (:black, 0.08), topspinevisible = false,
+         rightspinevisible = false, yautolimitmargin = (0.08f0, 0.08f0))
+ax = Axis(fig[1, 1]; xscale = log10, xlabel = "ξ", ylabel = "σ²(cos 2πx)", xticks = logticks, xminorticksvisible = true,
+          xminorticks = IntervalsBetween(9), style...)
+bounds!(ax, σs, lo, hi, 5)
+axz = Axis(fig[1, 2]; xlabel = "ξ", style...)
+bounds!(axz, σs[z], lo[z], hi[z], 6)
+axm = Axis(fig[1, 3]; xscale = log10, xlabel = "ξ", ylabel = rich("∫ cos 2πx dμ", subscript("ξ")),
+           xticks = logticks, xminorticksvisible = true,
+          xminorticks = IntervalsBetween(9), style...)
+bounds!(axm, σs, mlo, mhi, 5)
+for (a, l) in ((ax, XI_MIN), (axz, ZOOM[1]), (axm, XI_MIN))
     ξlo >= l || continue
     vspan!(a, ξlo, ξhi; color = (ZCOL, 0.25))
     vlines!(a, [ξlo, ξhi]; color = (ZCOL, 0.5), linewidth = 0.75)
 end
-save(joinpath(OUT, "mean_vs_noise.pdf"), fig)
-println("wrote ", joinpath(OUT, "mean_vs_noise.pdf"))
+save(joinpath(OUT, "sigma2_vs_noise.pdf"), fig)
+println("wrote ", joinpath(OUT, "sigma2_vs_noise.pdf"))
 
 # --- histograms of (S_n - n mu_N)/sqrt(n) against N(0, sigma^2_cert) ----------------------
 hsys = [("lanford_x2", "Lanford, φ = x²"), ("doubling", "perturbed doubling, φ = cos 2πx"),
